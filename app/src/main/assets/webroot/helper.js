@@ -1810,13 +1810,12 @@ function convert_uri_to_xray_json(uri, optional_settings, is_nonroot = false) {
             outbound = {
                 tag: "proxy",
                 protocol: "shadowsocks",
+                // Flat settings (Xray-core 26.x removed "servers").
                 settings: {
-                    servers: [{
-                        address: ssHost,
-                        port: ssPort,
-                        method: method,
-                        password: password || ""
-                    }]
+                    address: ssHost,
+                    port: ssPort,
+                    method: method,
+                    password: password || ""
                 },
                 streamSettings: {
                     network: "tcp",
@@ -2174,20 +2173,21 @@ function convert_uri_to_xray_json(uri, optional_settings, is_nonroot = false) {
             // Fix parser on old Chrome
             const fakeHttpUri = uri.replace(/^(socks5|socks):\/\//i, 'https://');
             const u = new URL(fakeHttpUri);
-            
+
+            const socksSettings = {
+                address: unwrapIPv6(u.hostname),
+                port: +u.port || 1080
+            };
+            if (u.username) {
+                socksSettings.user = decodeURIComponent(u.username);
+                socksSettings.pass = decodeURIComponent(u.password || "");
+            }
+
             outbound = {
                 tag: "proxy",
                 protocol: "socks",
-                settings: {
-                    servers: [{
-                        address: unwrapIPv6(u.hostname),
-                        port: +u.port || 443,
-                        users: u.username ? [{
-                            user: decodeURIComponent(u.username),
-                            pass: decodeURIComponent(u.password || "")
-                        }] : undefined
-                    }]
-                },
+                // Flat settings (Xray-core 26.x removed "servers").
+                settings: socksSettings,
                 streamSettings: {
                     network: "tcp",
                     sockopt: directSockopt()
@@ -2196,20 +2196,21 @@ function convert_uri_to_xray_json(uri, optional_settings, is_nonroot = false) {
         }
         else if (uri.startsWith('http://') || uri.startsWith('https://')) {
             const u = new URL(uri);
-            
+
+            const httpSettings = {
+                address: unwrapIPv6(u.hostname),
+                port: +u.port || (u.protocol === 'https:' ? 443 : 80)
+            };
+            if (u.username) {
+                httpSettings.user = decodeURIComponent(u.username);
+                httpSettings.pass = decodeURIComponent(u.password || "");
+            }
+
             outbound = {
                 tag: "proxy",
                 protocol: "http",
-                settings: {
-                    servers: [{
-                        address: unwrapIPv6(u.hostname),
-                        port: +u.port || (u.protocol === 'https:' ? 443 : 80),
-                        users: u.username ? [{
-                            user: decodeURIComponent(u.username),
-                            pass: decodeURIComponent(u.password || "")
-                        }] : undefined
-                    }]
-                },
+                // Flat settings (Xray-core 26.x removed "servers").
+                settings: httpSettings,
                 streamSettings: {
                     network: "tcp",
                     security: u.protocol === 'https:' ? "tls" : "none",
@@ -2408,6 +2409,20 @@ function convert_uri_to_xray_json(uri, optional_settings, is_nonroot = false) {
         log: { 
             loglevel: settings.loglevel || "none" 
         }, 
+        ...(useTproxy || useBpf ? {
+            stats: {},
+            api: {
+                tag: "api",
+                listen: "127.17.1.3:18085",
+                services: ["StatsService"]
+            },
+            policy: {
+                system: {
+                    statsInboundUplink: true,
+                    statsInboundDownlink: true
+                }
+            }
+        } : {}),
         dns: {
             hosts: buildDnsHosts(settings),
             servers: dnsServers,
@@ -2876,7 +2891,7 @@ function convert_outbound_to_uri(outbound) {
         }
 
         if (proto === 'shadowsocks') {
-            const srv = outbound.settings.servers[0];
+            const srv = _flatOutboundSettings(outbound);
             // userinfo = base64(method:password)  — SIP002 style
             const userInfo = btoa(`${srv.method}:${srv.password}`);
             const nodeTag = 'SS Node';
@@ -3107,23 +3122,23 @@ function convert_outbound_to_uri(outbound) {
         }
 
         if (proto === 'socks') {
-            const srv = outbound.settings.servers[0];
+            const srv = _flatOutboundSettings(outbound);
             const nodeTag = 'SOCKS Node';
             const socksHost = bracketIPv6(srv.address);
-            if (srv.users?.length) {
-                const u = srv.users[0];
-                return `socks://${pct(u.user)}:${pct(u.pass)}@${socksHost}:${srv.port}#${pct(nodeTag)}`;
+            const cred = srv.user ? { user: srv.user, pass: srv.pass || '' } : srv.users?.[0];
+            if (cred && cred.user) {
+                return `socks://${pct(cred.user)}:${pct(cred.pass)}@${socksHost}:${srv.port}#${pct(nodeTag)}`;
             }
             return `socks://${socksHost}:${srv.port}#${pct(nodeTag)}`;
         }
         if (proto === 'http') {
-            const srv  = outbound.settings.servers[0];
+            const srv = _flatOutboundSettings(outbound);
             const scheme = sec === 'tls' ? 'https' : 'http';
             const nodeTag = 'HTTP Node';
             const httpHost = bracketIPv6(srv.address);
-            if (srv.users?.length) {
-                const u = srv.users[0];
-                return `${scheme}://${pct(u.user)}:${pct(u.pass)}@${httpHost}:${srv.port}#${pct(nodeTag)}`;
+            const cred = srv.user ? { user: srv.user, pass: srv.pass || '' } : srv.users?.[0];
+            if (cred && cred.user) {
+                return `${scheme}://${pct(cred.user)}:${pct(cred.pass)}@${httpHost}:${srv.port}#${pct(nodeTag)}`;
             }
             return `${scheme}://${httpHost}:${srv.port}#${pct(nodeTag)}`;
         }

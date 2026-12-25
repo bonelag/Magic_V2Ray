@@ -29,6 +29,7 @@ function applyI18n() {
     if (select) select.value = advSettings.lang ? currentLang : 'auto';
     document.documentElement.lang = ({ 'zh': 'zh-CN', 'zh-tw': 'zh-TW' })[currentLang] || currentLang;
     document.documentElement.dir = currentLang === 'fa' ? 'rtl' : 'ltr';
+    if (typeof syncHomeHeroUi === 'function') syncHomeHeroUi();
 }
 
 // Maps the system / WebView locale list (navigator.languages, most preferred
@@ -684,16 +685,22 @@ function bindProModeToFormView() {
     updateProModeVisibility();
 }
 
-// The import card is collapsed by default and opened from the [...] menu.
+// The import card is collapsed by default and opened from the Add sheet.
 let _importCardOpen = false;
 function toggleImportCard() {
-    _importCardOpen = !_importCardOpen;
+    const nodesTab = document.getElementById('tab-nodes');
+    if (nodesTab && !nodesTab.classList.contains('active')) {
+        _importCardOpen = true;
+        switchTab('tab-nodes');
+    } else {
+        _importCardOpen = !_importCardOpen;
+    }
     updateProModeVisibility();
     if (_importCardOpen) {
         const sec = document.getElementById('import-section');
         const input = document.getElementById('import-input');
         if (sec) sec.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        if (input) input.focus();
+        if (input) setTimeout(() => input.focus(), 60);
     }
 }
 
@@ -718,6 +725,7 @@ function updateProModeVisibility() {
     }
     const moreBtn = document.getElementById('dash-more-btn');
     if (moreBtn) moreBtn.classList.toggle('is-on', on);
+    if (typeof syncHomeHeroUi === 'function') syncHomeHeroUi();
 }
 
 // Structural sanity check. Only the things that make the difference between
@@ -1015,6 +1023,7 @@ function applyRunModeUi() {
     // "Root engine" (TUN / bpf2socks) only exists for the root engine: hide it in non-root mode
     const reRow = document.getElementById('set-rootengine')?.closest('.setting-item-row');
     if (reRow) reRow.style.display = MV_NONROOT ? 'none' : '';
+    if (typeof syncHomeHeroUi === 'function') syncHomeHeroUi();
     if (!MV_NONROOT) return;
     const notice = document.getElementById('nonroot-notice');
     if (notice) notice.style.display = '';
@@ -1152,6 +1161,7 @@ function updateStatusDisplay(done) {
         renderExtBanner();
         if (errno !== 0) extReconcile();       // a session whose engine is gone is dropped
         badge.className = `status-badge ${errno === 0 ? 'active' : 'inactive'}`;
+        syncHomeHeroUi(errno === 0 ? 'running' : 'stopped');
         // Tell the APK host, which shows the "proxy active" notification with the node name.
         try {
             if (window.ksu && typeof window.ksu.syncStatus === 'function') {
@@ -1361,6 +1371,7 @@ function _markStatusPending(expect = 'running') {
     if (!badge) return;
     _setStatusBadge(t('status_loading'), '');
     badge.className = 'status-badge active';
+    syncHomeHeroUi('pending');
     const seq = ++_statusPendingSeq;          // a newer action takes over the polling
     let tries = 0;
     const poll = () => {
@@ -2305,12 +2316,27 @@ function _mkDirectNodeItem() {
     const actions = document.createElement('div');
     actions.className = 'node-actions-container';
     if (isSelected) {
-        const pin = document.createElement('span');
-        pin.textContent = '📌';
-        actions.appendChild(pin);
+        actions.appendChild(_mkPinIcon());
     }
     item.appendChild(actions);
     return item;
+}
+
+function _mkPinIcon() {
+    const wrap = document.createElement('span');
+    wrap.className = 'mv-pin-badge';
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'currentColor');
+    svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M12 2a1 1 0 0 1 1 1v1.1l3.6 3.6a1 1 0 0 1 .2 1.1L15.4 12l2.1 2.1a1 1 0 0 1-.7 1.7H13v5.2a1 1 0 1 1-2 0V15.8H7.2a1 1 0 0 1-.7-1.7L8.6 12 7.2 8.8a1 1 0 0 1 .2-1.1L11 4.1V3a1 1 0 0 1 1-1z');
+    svg.appendChild(p);
+    wrap.appendChild(svg);
+    return wrap;
 }
 
 function _mkCategoryLoadingRow() {
@@ -2339,6 +2365,7 @@ function renderProfiles() {
         p.style.cssText = "color: var(--text-muted); font-size:14px; text-align:center; padding: 24px 0;";
         p.innerHTML = t('no_configs');
         container.appendChild(p);
+        syncHomeHeroUi();
         return;
     }
     for (const category of categories) {
@@ -2498,9 +2525,7 @@ function renderProfiles() {
             const actions = document.createElement('div');
             actions.className = 'node-actions-container';
             if (isSelected) {
-                const pin = document.createElement('span');
-                pin.textContent = '📌';
-                actions.appendChild(pin);
+                actions.appendChild(_mkPinIcon());
             }
 
             const nodeMenuWrap = document.createElement('div');
@@ -2559,6 +2584,8 @@ function renderProfiles() {
         });
         container.appendChild(group);
     }
+    if (_nodeSearchQuery) filterNodesList(_nodeSearchQuery);
+    syncHomeHeroUi();
 }
 
 function toggleCategoryExpand(event, category) {
@@ -4161,19 +4188,24 @@ function closeAllMenus() {
 function toggleDashMenu(event) {
     event.stopPropagation();
     const menu = document.getElementById('dash-more-menu');
+    const backdrop = document.getElementById('dash-more-backdrop');
     const isOpen = menu.classList.contains('show');
     closeAllMenus();
     if (!isOpen) {
         menu.classList.add('show');
-        document.getElementById('dash-more-btn').setAttribute('aria-expanded', 'true');
+        if (backdrop) backdrop.classList.add('show');
+        document.getElementById('dash-more-btn')?.setAttribute('aria-expanded', 'true');
+        document.getElementById('home-add-btn')?.setAttribute('aria-expanded', 'true');
     }
 }
 
 function closeDashMenu() {
     const menu = document.getElementById('dash-more-menu');
+    const backdrop = document.getElementById('dash-more-backdrop');
     if (menu) menu.classList.remove('show');
-    const btn = document.getElementById('dash-more-btn');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (backdrop) backdrop.classList.remove('show');
+    document.getElementById('dash-more-btn')?.setAttribute('aria-expanded', 'false');
+    document.getElementById('home-add-btn')?.setAttribute('aria-expanded', 'false');
 }
 
 document.addEventListener('keydown', (e) => {
@@ -4670,6 +4702,178 @@ function switchTab(tabId, evt) {
     _switchTabNow(tabId, evt);
 }
 
+const _SUBPAGE_TITLE_KEY = {
+    'tab-routing': 'tab_routing',
+    'tab-exclude': 'tab_exclude',
+    'tab-hosts': 'tab_hosts',
+    'tab-settings': 'tab_settings',
+    'tab-network': 'tab_network',
+    'tab-access': 'tab_access',
+    'tab-about': 'tab_about'
+};
+
+let _lastMonitorTab = 'tab-traffic';
+let _heroPowerState = 'stopped';
+
+function openMonitorTab(evt) {
+    switchTab(_lastMonitorTab || 'tab-traffic', evt);
+}
+
+function mvGoBack() {
+    if (window.history && window.history.length > 1) {
+        window.history.back();
+        return;
+    }
+    switchTab('tab-appsettings');
+}
+
+function openQuickImport() {
+    _importCardOpen = true;
+    if (advSettings.proMode) advSettings.proMode = false;
+    switchTab('tab-nodes');
+    updateProModeVisibility();
+    const sec = document.getElementById('import-section');
+    const input = document.getElementById('import-input');
+    if (sec) sec.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (input) setTimeout(() => input.focus(), 60);
+}
+
+function openQuickProMode() {
+    switchTab('tab-nodes');
+    if (!advSettings.proMode) {
+        const cb = document.getElementById('set-promode');
+        if (cb) {
+            cb.checked = true;
+            toggleProMode(cb);
+            return;
+        }
+    }
+    updateProModeVisibility();
+}
+
+let _nodeSearchQuery = '';
+function filterNodesList(query) {
+    _nodeSearchQuery = String(query || '').trim().toLowerCase();
+    const container = document.getElementById('profiles-container');
+    if (!container) return;
+    const q = _nodeSearchQuery;
+    container.querySelectorAll('.category-group').forEach(group => {
+        const list = group.querySelector('.nodes-list');
+        const items = group.querySelectorAll('.config-item');
+        let matches = 0;
+        items.forEach(item => {
+            const name = item.querySelector('.config-name')?.textContent?.toLowerCase() || '';
+            const meta = item.querySelector('.config-meta')?.textContent?.toLowerCase() || '';
+            const hit = !q || name.includes(q) || meta.includes(q);
+            item.style.display = hit ? '' : 'none';
+            if (hit) matches++;
+        });
+        if (!q) {
+            group.style.display = '';
+            const cat = group.dataset.category;
+            if (list) list.style.display = (cat && categoryExpandedState[cat]) ? 'block' : 'none';
+        } else {
+            group.style.display = matches > 0 ? '' : 'none';
+            if (list) list.style.display = matches > 0 ? 'block' : 'none';
+        }
+    });
+}
+
+function onHeroPowerClick() {
+    if (_heroPowerState === 'pending') return;
+    const running = _heroPowerState === 'running';
+    toggleService(running ? 'stop' : 'start');
+}
+
+function syncHomeHeroUi(statusOverride) {
+    if (statusOverride) _heroPowerState = statusOverride;
+    const orb = document.getElementById('hero-power-btn');
+    const card = document.getElementById('mv-hero-card');
+    const hint = document.getElementById('hero-power-hint');
+    if (orb && card && hint) {
+        orb.classList.remove('is-running', 'is-pending', 'is-stopped');
+        if (_heroPowerState === 'pending') {
+            orb.classList.add('is-pending');
+            card.classList.remove('is-running');
+            hint.textContent = t('home_tap_starting');
+        } else if (_heroPowerState === 'running') {
+            orb.classList.add('is-running');
+            card.classList.add('is-running');
+            hint.textContent = t('home_tap_stop');
+        } else {
+            orb.classList.add('is-stopped');
+            card.classList.remove('is-running');
+            hint.textContent = t('home_tap_start');
+        }
+    }
+
+    const modePill = document.getElementById('home-mode-pill');
+    if (modePill) {
+        modePill.textContent = MV_NONROOT ? t('home_mode_vpn') : t('home_mode_root');
+    }
+
+    const codeEl = document.getElementById('home-node-code');
+    const nameEl = document.getElementById('home-node-name');
+    const metaEl = document.getElementById('home-node-meta');
+    const pingEl = document.getElementById('home-node-ping');
+    if (codeEl && nameEl && metaEl) {
+        const ext = extState();
+        let code = 'DIR';
+        let name = t('builtin_direct_name');
+        let meta = t('builtin_direct_meta');
+        let pingInfo = null;
+
+        if (ext.active) {
+            code = 'EXT';
+            name = ext.name || ext.callerLabel || t('ext_unnamed');
+            meta = ext.callerLabel || ext.id || 'External';
+        } else if (advSettings.proMode) {
+            code = 'PRO';
+            name = t('status_node_pro');
+            meta = t('pro_title');
+        } else if (activeConfig) {
+            const sep = activeConfig.indexOf(':');
+            const category = sep >= 0 ? activeConfig.slice(0, sep) : '';
+            const id = sep >= 0 ? activeConfig.slice(sep + 1) : '';
+            const node = profiles[category]?.nodes?.find(n => n.id === id);
+            if (node) {
+                const isGroup = _isGroupNode(node);
+                const isChain = node.protocol === 'chain';
+                code = isChain ? 'CHN' : isGroup ? 'GRP' : (node.protocol || 'SRV').slice(0, 4).toUpperCase();
+                name = node.name || node.address || id;
+                if (isGroup) {
+                    const g = _findPolicyGroup(node.id);
+                    meta = g ? _policyGroupMeta(g) : category;
+                } else if (isChain) {
+                    meta = `CHAIN · ${category}`;
+                } else {
+                    meta = `${(node.protocol || '').toUpperCase()} · ${bracketIPv6(node.address)}:${node.port}`;
+                }
+                if (!isGroup) pingInfo = _probeResults.get(_pingKey(category, node.id)) || null;
+            }
+        }
+        codeEl.textContent = code;
+        nameEl.textContent = name;
+        metaEl.textContent = meta;
+        if (pingEl) {
+            if (pingInfo && pingInfo.text) {
+                pingEl.textContent = pingInfo.text;
+                pingEl.style.color = pingInfo.color || '';
+                pingEl.hidden = false;
+            } else {
+                pingEl.textContent = '';
+                pingEl.hidden = true;
+            }
+        }
+    }
+
+    const emptyCard = document.getElementById('home-empty-card');
+    if (emptyCard) {
+        const hasAnyNode = Object.values(profiles || {}).some(c => c?.nodes?.length > 0);
+        emptyCard.style.display = (!hasAnyNode && !advSettings.proMode && !extState().active) ? '' : 'none';
+    }
+}
+
 function _switchTabNow(tabId, evt) {
     const prevTabId = document.querySelector('.tab-content.active')?.id;
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -4678,14 +4882,64 @@ function _switchTabNow(tabId, evt) {
         el.removeAttribute('aria-current');
     });
 
-    document.getElementById(tabId).classList.add('active');
-    // Was reading the deprecated global `event`, which is undefined in strict
-    // mode and on non-Chromium engines. Fall back to matching by tab id.
-    const trigger = (evt && evt.currentTarget)
-        || document.querySelector(`.tab-menu-item[data-tab="${tabId}"]`);
+    const targetEl = document.getElementById(tabId);
+    if (targetEl) targetEl.classList.add('active');
+    const trigger = (evt && evt.currentTarget && evt.currentTarget.classList?.contains('tab-menu-item'))
+        ? evt.currentTarget
+        : document.querySelector(`.tab-menu-item[data-tab="${tabId}"]`);
     if (trigger) {
         trigger.classList.add('active');
         trigger.setAttribute('aria-current', 'page');
+    }
+
+    const monitorSet = { 'tab-traffic': true, 'tab-latency': true, 'tab-log': true };
+    const navKey = tabId === 'tab-dashboard' ? 'home'
+        : tabId === 'tab-nodes' ? 'nodes'
+        : monitorSet[tabId] ? 'monitor'
+        : tabId === 'tab-appsettings' ? 'settings'
+        : '';
+    if (monitorSet[tabId]) _lastMonitorTab = tabId;
+
+    document.querySelectorAll('#mv-bottom-nav .mv-nav-item').forEach(el => {
+        const on = !!navKey && el.dataset.nav === navKey;
+        el.classList.toggle('active', on);
+        if (on) el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
+    });
+
+    const monBar = document.getElementById('mv-monitor-bar');
+    if (monBar) {
+        monBar.style.display = monitorSet[tabId] ? '' : 'none';
+        if (monitorSet[tabId]) {
+            monBar.querySelectorAll('.mv-seg-item').forEach(btn => {
+                const on = btn.dataset.tab === tabId;
+                btn.classList.toggle('active', on);
+                btn.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+        }
+    }
+
+    const subKey = _SUBPAGE_TITLE_KEY[tabId];
+    const subBar = document.getElementById('mv-subpage-bar');
+    const subTitle = document.getElementById('mv-subpage-title');
+    if (subBar) {
+        if (subKey) {
+            subBar.style.display = '';
+            if (subTitle) {
+                subTitle.setAttribute('data-i18n', subKey);
+                subTitle.textContent = t(subKey);
+            }
+        } else {
+            subBar.style.display = 'none';
+        }
+    }
+    document.body.classList.toggle('is-subpage', !!subKey || tabId === 'tab-proxyinfo');
+
+    if (tabId === 'tab-nodes') {
+        updateProModeVisibility();
+    }
+    if (prevTabId && prevTabId !== tabId) {
+        window.scrollTo(0, 0);
     }
 
     if (tabId === 'tab-log') {
@@ -6752,7 +7006,42 @@ function showToast(message, type = 'success') {
 
     const toast = document.createElement('div');
     toast.className = `toast-item toast-${type}`;
-    toast.innerText = message;
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(ns, 'svg');
+    icon.setAttribute('class', 'toast-icon');
+    icon.setAttribute('width', '16');
+    icon.setAttribute('height', '16');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('fill', 'none');
+    icon.setAttribute('stroke', 'currentColor');
+    icon.setAttribute('stroke-width', '2.2');
+    icon.setAttribute('stroke-linecap', 'round');
+    icon.setAttribute('stroke-linejoin', 'round');
+    if (type === 'error') {
+        const c = document.createElementNS(ns, 'circle');
+        c.setAttribute('cx', '12'); c.setAttribute('cy', '12'); c.setAttribute('r', '10');
+        const p = document.createElementNS(ns, 'path');
+        p.setAttribute('d', 'M15 9l-6 6M9 9l6 6');
+        icon.appendChild(c); icon.appendChild(p);
+    } else if (type === 'info') {
+        const c = document.createElementNS(ns, 'circle');
+        c.setAttribute('cx', '12'); c.setAttribute('cy', '12'); c.setAttribute('r', '10');
+        const p = document.createElementNS(ns, 'path');
+        p.setAttribute('d', 'M12 16v-4M12 8h.01');
+        icon.appendChild(c); icon.appendChild(p);
+    } else {
+        const c = document.createElementNS(ns, 'circle');
+        c.setAttribute('cx', '12'); c.setAttribute('cy', '12'); c.setAttribute('r', '10');
+        const p = document.createElementNS(ns, 'path');
+        p.setAttribute('d', 'M9 12l2 2 4-4');
+        icon.appendChild(c); icon.appendChild(p);
+    }
+
+    const msgSpan = document.createElement('span');
+    msgSpan.textContent = message;
+    toast.appendChild(icon);
+    toast.appendChild(msgSpan);
 
     container.appendChild(toast);
 
@@ -6948,6 +7237,8 @@ function _buildXrayTestInbound(baseCfgStr, slot, mode = 'socks', probeUrl = DELA
     const tmpFile = `${STUB_DIR}/run/nodetest/${slot}.json`;
     const xrayConfigObj = JSON.parse(baseCfgStr);
     if (xrayConfigObj.error) throw new Error(xrayConfigObj.error);
+    delete xrayConfigObj.stats;
+    delete xrayConfigObj.policy;
     if (mode === 'obs') {
         xrayConfigObj.inbounds = [];
         // Only ObservatoryService: HandlerService/StatsService would let any local process
@@ -6961,6 +7252,7 @@ function _buildXrayTestInbound(baseCfgStr, slot, mode = 'socks', probeUrl = DELA
         };
         delete xrayConfigObj.burstObservatory;   // a leastLoad policy group may have added one
     } else {
+        delete xrayConfigObj.api;
         xrayConfigObj.inbounds = [{
             tag: "socks-test-in",
             port: testPort,
@@ -7077,6 +7369,9 @@ function _setPingResult(category, nodeId, text, color) {
     _probeResults.set(_pingKey(category, nodeId), r);
     const span = document.getElementById(`ping-${category}-${nodeId}`);
     if (span) { span.innerText = r.text; span.style.color = r.color; }
+    if (activeConfig === `${category}:${nodeId}` && typeof syncHomeHeroUi === 'function') {
+        syncHomeHeroUi();
+    }
 }
 
 function _restorePingResult(span, category, nodeId) {
@@ -8015,23 +8310,61 @@ function renderTrafficChart() {
         if (peakEl) peakEl.textContent = '';
         return;
     }
-    const W = 600, H = 200, PAD = 8;
+    const W = 600, H = 200, PAD = 10;
     let max = 1;
     for (const s of _tmonHist) max = Math.max(max, s.up, s.down);
+    const ns = 'http://www.w3.org/2000/svg';
+
+    const defs = document.createElementNS(ns, 'defs');
+    const grad = document.createElementNS(ns, 'linearGradient');
+    grad.setAttribute('id', 'mvTrafficDownGrad');
+    grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0');
+    grad.setAttribute('x2', '0'); grad.setAttribute('y2', '1');
+    const s1 = document.createElementNS(ns, 'stop');
+    s1.setAttribute('offset', '0%'); s1.setAttribute('stop-color', 'var(--md-primary)'); s1.setAttribute('stop-opacity', '0.28');
+    const s2 = document.createElementNS(ns, 'stop');
+    s2.setAttribute('offset', '100%'); s2.setAttribute('stop-color', 'var(--md-primary)'); s2.setAttribute('stop-opacity', '0');
+    grad.appendChild(s1); grad.appendChild(s2);
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    [0.25, 0.5, 0.75].forEach(frac => {
+        const y = (H - PAD - frac * (H - 2 * PAD)).toFixed(1);
+        const grid = document.createElementNS(ns, 'line');
+        grid.setAttribute('x1', '0'); grid.setAttribute('y1', y);
+        grid.setAttribute('x2', String(W)); grid.setAttribute('y2', y);
+        grid.setAttribute('stroke', 'var(--md-outline-variant)');
+        grid.setAttribute('stroke-width', '1');
+        grid.setAttribute('stroke-dasharray', '3,5');
+        svg.appendChild(grid);
+    });
+
     const step = W / (TMON_MAX_SAMPLES - 1);
-    const line = (key, cls) => {
-        const pts = _tmonHist.map((s, i) => {
-            const x = W - (n - 1 - i) * step;
-            const y = H - PAD - (s[key] / max) * (H - 2 * PAD);
-            return x.toFixed(1) + ',' + y.toFixed(1);
-        }).join(' ');
-        const el = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    const coords = (key) => _tmonHist.map((s, i) => {
+        const x = W - (n - 1 - i) * step;
+        const y = H - PAD - (s[key] / max) * (H - 2 * PAD);
+        return [x.toFixed(1), y.toFixed(1)];
+    });
+
+    const downPts = coords('down');
+    if (downPts.length >= 2) {
+        const area = document.createElementNS(ns, 'polygon');
+        const firstX = downPts[0][0];
+        const lastX = downPts[downPts.length - 1][0];
+        const polyPts = downPts.map(p => p[0] + ',' + p[1]).join(' ') + ` ${lastX},${H - PAD} ${firstX},${H - PAD}`;
+        area.setAttribute('fill', 'url(#mvTrafficDownGrad)');
+        area.setAttribute('points', polyPts);
+        svg.appendChild(area);
+    }
+
+    const drawLine = (pts, cls) => {
+        const el = document.createElementNS(ns, 'polyline');
         el.setAttribute('class', 'traffic-line ' + cls);
-        el.setAttribute('points', pts);
+        el.setAttribute('points', pts.map(p => p[0] + ',' + p[1]).join(' '));
         svg.appendChild(el);
     };
-    line('down', 'traffic-line--down');
-    line('up', 'traffic-line--up');
+    drawLine(downPts, 'traffic-line--down');
+    drawLine(coords('up'), 'traffic-line--up');
     if (peakEl) peakEl.textContent = t('traffic_peak', { v: fmtTrafficRate(max) });
 }
 

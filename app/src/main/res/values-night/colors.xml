@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Material 3 DARK tokens (default green), same as the WebUI fallback in style.css. -->
-    <color name="mv_bg">#111411</color>
-    <color name="mv_surface_container">#1E211D</color>
-    <color name="mv_surface_container_high">#282B27</color>
-    <color name="mv_on_surface">#E2E3DC</color>
-    <color name="mv_on_surface_variant">#C2C9BD</color>
-    <color name="mv_primary">#78DC77</color>
-    <color name="mv_on_primary">#00390A</color>
-    <color name="mv_primary_container">#005313</color>
-    <color name="mv_on_primary_container">#94F990</color>
-    <color name="mv_secondary_container">#3B4B39</color>
-    <color name="mv_on_secondary_container">#D4E8CF</color>
-    <color name="mv_positive">#A8DAB5</color>
-    <color name="mv_negative">#F2B8B5</color>
-    <color name="mv_error">#F2B8B5</color>
-    <color name="mv_error_container">#8C1D18</color>
-    <color name="mv_ripple">#3378DC77</color>
-    <color name="mv_ripple_on_primary">#3300390A</color>
-    <color name="mv_card_stroke">#33C2C9BD</color>
+    <!-- Midnight Azure DARK tokens, matching the WebUI fallback in style.css. -->
+    <color name="mv_bg">#090D16</color>
+    <color name="mv_surface_container">#111827</color>
+    <color name="mv_surface_container_high">#1A2438</color>
+    <color name="mv_on_surface">#F1F5FB</color>
+    <color name="mv_on_surface_variant">#94A6C4</color>
+    <color name="mv_primary">#3898FF</color>
+    <color name="mv_on_primary">#FFFFFF</color>
+    <color name="mv_primary_container">#102849</color>
+    <color name="mv_on_primary_container">#BFDBFE</color>
+    <color name="mv_secondary_container">#182942</color>
+    <color name="mv_on_secondary_container">#D3E3FD</color>
+    <color name="mv_positive">#22D3EE</color>
+    <color name="mv_negative">#F43F5E</color>
+    <color name="mv_error">#F43F5E</color>
+    <color name="mv_error_container">#35141F</color>
+    <color name="mv_ripple">#333898FF</color>
+    <color name="mv_ripple_on_primary">#3307111F</color>
+    <color name="mv_card_stroke">#3394A6C4</color>
 </resources>

@@ -33,6 +33,7 @@ final class TrafficMeter {
 
     private static final long PERIOD_MS = 1000;
     private static final int ROOT_CAT_EVERY = 2;
+    private static final int BG_EVERY = 5;
 
     private static ScheduledExecutorService exec;
     private static Context app;
@@ -43,6 +44,7 @@ final class TrafficMeter {
     private static String lastIface = "";
     private static long prevT, prevTx = -1, prevRx = -1, baseTx, baseRx;
     private static long tick;
+    private static long bgTick;
     private static boolean rootCatOnly;
 
     private TrafficMeter() {
@@ -79,6 +81,14 @@ final class TrafficMeter {
         exec = null;
         line = "";
         totals = "";
+        if (app != null) {
+            TrafficHistoryStore.flushNow(app);
+        }
+    }
+
+    static void clearNotificationText() {
+        line = "";
+        totals = "";
     }
 
     private static void resetState() {
@@ -88,6 +98,7 @@ final class TrafficMeter {
         prevT = 0;
         prevTx = prevRx = -1;
         tick = 0;
+        bgTick = 0;
         rootCatOnly = false;
     }
 
@@ -96,26 +107,79 @@ final class TrafficMeter {
     private static void sample() {
         try {
             Context c = app;
+            final boolean showNotif = ProxyNotifier.trafficEnabled(c);
+            if (!showNotif) {
+                if (!line.isEmpty() || !totals.isEmpty()) {
+                    line = "";
+                    totals = "";
+                }
+                if (bgTick++ % BG_EVERY != 0) {
+                    return;
+                }
+            } else {
+                bgTick = 0;
+            }
             final boolean nonRoot = RunMode.isNonRoot(c);
-            final String iface = nonRoot ? vpnInterfaceName(c) : ROOT_IFACE;
+            String iface = nonRoot ? vpnInterfaceName(c) : ROOT_IFACE;
             if (iface == null) {                         // no VPN network yet / any more
                 clearSamples();
                 return;
             }
-            long[] v = rootCatOnly ? null : counters(iface);
-            if (v == null && !nonRoot) {
-                rootCatOnly = true;                      // the app cannot read it itself: ask root
-                if (tick++ % ROOT_CAT_EVERY != 0) return;
-                v = rootCat(c, iface);
+            long[] v = null;
+            String sourceId = "";
+            if (nonRoot) {
+                v = counters(iface);
+                sourceId = "nonroot:" + iface;
+            } else {
+                v = XrayStatsClient.queryInboundTraffic(XrayStatsClient.STATS_HOST, XrayStatsClient.STATS_PORT);
+                if (v != null) {
+                    iface = "xray-stats";
+                    sourceId = "root:xray_stats";
+                } else {
+                    if (!rootCatOnly) {
+                        long stx = sysfsStat(ROOT_IFACE, "tx_bytes");
+                        long srx = sysfsStat(ROOT_IFACE, "rx_bytes");
+                        if (stx >= 0 && srx >= 0) {
+                            v = new long[]{stx, srx};
+                            sourceId = "root:tun";
+                        } else if (ifaceExists(ROOT_IFACE)) {
+                            long itx = ifaceStat(ROOT_IFACE, true);
+                            long irx = ifaceStat(ROOT_IFACE, false);
+                            if (itx >= 0 && irx >= 0) {
+                                v = new long[]{itx, irx};
+                                sourceId = "root:tun";
+                            }
+                        }
+                    }
+                    if (v == null) {
+                        if (!showNotif || (tick++ % ROOT_CAT_EVERY == 0)) {
+                            v = rootCat(c, ROOT_IFACE);
+                            if (v != null) {
+                                rootCatOnly = true;
+                                sourceId = "root:tun";
+                            } else {
+                                v = rootTproxyCounters(c);
+                                if (v != null) {
+                                    iface = "tproxy";
+                                    sourceId = "root:tproxy_ipt";
+                                }
+                            }
+                        } else {
+                            return;
+                        }
+                    }
+                }
             }
             final long now = System.nanoTime() / 1_000_000L;
             if (v == null) {
                 clearSamples();
                 return;
             }
+            TrafficHistoryStore.recordSample(c, sourceId, v[0], v[1]);
             if (!iface.equals(lastIface) || prevTx < 0 || v[0] < prevTx || v[1] < prevRx) {
-                // new interface, or the counters restarted (tun re-created): start a new baseline
-                if (!iface.equals(lastIface) || prevTx < 0) {
+                // new interface, or the counters restarted (tun re-created): start a new baseline.
+                // Root sources start at 0 with Xray/tproxy, so show full cumulative totals from 0.
+                if (nonRoot && (!iface.equals(lastIface) || prevTx < 0)) {
                     baseTx = v[0];
                     baseRx = v[1];
                 } else {
@@ -126,6 +190,11 @@ final class TrafficMeter {
                 prevT = now;
                 prevTx = v[0];
                 prevRx = v[1];
+                if (showNotif && (v[0] > 0 || v[1] > 0)) {
+                    line = "↑ 0 B/s   ↓ 0 B/s";
+                    totals = "Σ ↑ " + bytes(v[0] - baseTx) + "   ↓ " + bytes(v[1] - baseRx);
+                    ProxyNotifier.repost(c);
+                }
                 return;
             }
             final double dt = (now - prevT) / 1000.0;
@@ -135,9 +204,11 @@ final class TrafficMeter {
             prevT = now;
             prevTx = v[0];
             prevRx = v[1];
-            line = "↑ " + rate(up) + "   ↓ " + rate(down);
-            totals = "Σ ↑ " + bytes(v[0] - baseTx) + "   ↓ " + bytes(v[1] - baseRx);
-            ProxyNotifier.repost(c);
+            if (showNotif) {
+                line = "↑ " + rate(up) + "   ↓ " + rate(down);
+                totals = "Σ ↑ " + bytes(v[0] - baseTx) + "   ↓ " + bytes(v[1] - baseRx);
+                ProxyNotifier.repost(c);
+            }
         } catch (RuntimeException ignored) {
         }
     }
@@ -149,6 +220,14 @@ final class TrafficMeter {
             line = "";
             totals = "";
             ProxyNotifier.repost(app);
+        }
+    }
+
+    private static boolean ifaceExists(String iface) {
+        try {
+            return java.net.NetworkInterface.getByName(iface) != null;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -174,6 +253,18 @@ final class TrafficMeter {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private static long[] rootTproxyCounters(Context c) {
+        RootShell.init(c);
+        RootShell.Result r = RootShell.run(
+                "iptables -t mangle -L XRAY_TP_PRE -v -n -x 2>/dev/null; echo '---HS---'; "
+                        + "iptables -t mangle -L XRAY_TP_HS -v -n -x 2>/dev/null; echo '---V6PRE---'; "
+                        + "ip6tables -t mangle -L XRAY_TP_PRE -v -n -x 2>/dev/null; echo '---V6HS---'; "
+                        + "ip6tables -t mangle -L XRAY_TP_HS -v -n -x 2>/dev/null",
+                5_000);
+        if (r == null || r.out == null) return null;
+        return XrayStatsClient.parseTproxyIptablesCounters(r.out);
     }
 
     // ------------------------------------------------- interface helpers

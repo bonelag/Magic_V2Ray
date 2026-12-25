@@ -27,7 +27,8 @@
         'move-node-modal': 'closeMoveNodeModal',
         'policy-group-modal': 'closePolicyGroupModal',
         'sio-modal': 'closeSettingsIoModal',
-        'geo-download-modal': 'geoCloseDownload'
+        'geo-download-modal': 'geoCloseDownload',
+        'dash-more-menu': 'closeDashMenu'
     };
     var CLOSE_BTN = {
         'confirm-modal-overlay': 'confirm-modal-cancel',
@@ -36,6 +37,8 @@
         'test-log-overlay': 'test-log-x',
         'ext-modal-overlay': 'ext-modal-cancel',          // Back = Deny
         'access-help-overlay': 'access-help-close',
+        'access-log-overlay': 'access-log-close',
+        'remote-web-modal': 'rw-cancel',
         'color-picker-modal': 'cp-cancel'
     };
     var OVERLAYS = Object.keys(CLOSE_FN).concat(Object.keys(CLOSE_BTN));   // loading-overlay is never dismissible

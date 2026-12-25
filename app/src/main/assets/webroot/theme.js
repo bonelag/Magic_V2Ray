@@ -1,13 +1,13 @@
 // App appearance: light / dark / system, and the accent palette (system / default / custom).
 // Loaded first (before first paint) so the page never flashes the wrong theme. Everything is
-// driven by CSS variables set on <html>; style.css only holds the dark/green fallback values.
+// driven by CSS variables set on <html>; style.css holds the Midnight Azure fallback values.
 //
 // Settings live in the APK host (SharedPreferences, via ksu.getAppSettings / setAppSettings) so
 // they are readable synchronously and by native code; a plain browser falls back to localStorage.
 (function (global) {
     'use strict';
 
-    var DEFAULT_SEED = '#006E1C';                 // Material baseline green
+    var DEFAULT_SEED = '#1677FF';                 // Fresh Azure Blue baseline
     var DEFAULTS = { theme: 'system', color: 'default', seed: DEFAULT_SEED, bg: false, bgTheme: false, bgSeed: '', bgDim: 35, dpi: 100 };
     var BG_KEY = 'mv_bg_image';                   // wallpaper data URL (downscaled JPEG), per-device
     var MIN_SDK_SYSTEM_COLOR = 33;                // only "Follow system" (dynamic colour) needs Android 13+; Default and a custom colour work everywhere
@@ -25,6 +25,13 @@
             v = Math.max(0, Math.min(255, Math.round(v)));
             return (v < 16 ? '0' : '') + v.toString(16);
         }).join('').toUpperCase();
+    }
+    function relativeLuminance(hex) {
+        var c = hexToRgb(hex).map(function (v) { return lin(v / 255); });
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    }
+    function contrastText(bgHex) {
+        return relativeLuminance(bgHex) > 0.44 ? '#07111F' : '#FFFFFF';
     }
     function hexToLch(hex) {
         var c = hexToRgb(hex).map(function (v) { return lin(v / 255); });
@@ -76,10 +83,10 @@
         var s = hexToLch(seedHex);
         var gray = s.C < 6;                                   // no usable hue: stay neutral
         var h = s.h;
-        var a1 = gray ? 6 : Math.min(90, Math.max(64, s.C));
+        var a1 = gray ? 10 : Math.min(96, Math.max(66, s.C));
         return {
-            a1: tonal(h, a1), a2: tonal(h, gray ? 4 : 15), a3: tonal((h + 60) % 360, gray ? 4 : 28),
-            n1: tonal(h, gray ? 1 : 3), n2: tonal(h, gray ? 2 : 7)
+            a1: tonal(h, a1), a2: tonal(h, gray ? 6 : 22), a3: tonal((h + 45) % 360, gray ? 8 : 42),
+            n1: tonal(h, gray ? 2 : 7), n2: tonal(h, gray ? 4 : 11)
         };
     }
     // Android's system_accentN_* / system_neutralN_* shades -> tone(n) by interpolation.
@@ -105,31 +112,109 @@
 
     // ---------------------------------------------------------------- scheme
     function buildScheme(p, dark) {
+        var primaryDark = p.a1(62);
+        var primaryLight = p.a1(48);
         var s = dark ? {
-            '--md-primary': p.a1(80), '--md-on-primary': p.a1(20), '--md-primary-container': p.a1(30), '--md-on-primary-container': p.a1(90),
-            '--md-secondary': p.a2(80), '--md-on-secondary': p.a2(20), '--md-secondary-container': p.a2(30), '--md-on-secondary-container': p.a2(90),
-            '--md-tertiary': p.a3(80), '--md-on-tertiary': p.a3(20), '--md-tertiary-container': p.a3(30), '--md-on-tertiary-container': p.a3(90),
-            '--md-error': '#F2B8B5', '--md-on-error': '#601410', '--md-error-container': '#8C1D18', '--md-on-error-container': '#F9DEDC',
-            '--md-success': '#6DD58C', '--md-success-container': '#0A3818', '--md-on-success-container': '#6DD58C',
-            '--md-warning': '#FFC457', '--blue': '#82B4FF',
-            '--md-surface': p.n1(6), '--md-surface-1': p.n1(10), '--md-surface-2': p.n1(12), '--md-surface-3': p.n1(15),
-            '--md-surface-4': p.n1(17), '--md-surface-5': p.n1(19),
-            '--md-on-surface': p.n1(90), '--md-on-surface-variant': p.n2(80), '--md-outline': p.n2(60), '--md-outline-variant': p.n2(30)
+            '--md-primary': primaryDark,
+            '--md-primary-bright': p.a1(74),
+            '--md-primary-deep': p.a1(50),
+            '--md-on-primary': contrastText(primaryDark),
+            '--md-primary-container': p.a1(18),
+            '--md-on-primary-container': p.a1(84),
+
+            '--md-secondary': p.a2(76),
+            '--md-on-secondary': '#07111F',
+            '--md-secondary-container': p.a2(20),
+            '--md-on-secondary-container': p.a2(90),
+
+            '--md-tertiary': '#22D3EE',
+            '--md-on-tertiary': '#04232B',
+            '--md-tertiary-container': '#0D2F3B',
+            '--md-on-tertiary-container': '#A5F3FC',
+
+            '--md-error': '#F43F5E',
+            '--md-on-error': '#FFFFFF',
+            '--md-error-container': '#35141F',
+            '--md-on-error-container': '#FDA4AF',
+
+            '--md-success': primaryDark,
+            '--md-success-container': p.a1(18),
+            '--md-on-success-container': p.a1(84),
+
+            '--md-warning': '#F59E0B',
+            '--mv-warning-container': '#36270B',
+            '--mv-cyan': '#22D3EE',
+            '--mv-cyan-container': '#0D2F3B',
+            '--mv-violet': '#818CF8',
+            '--mv-violet-container': '#1E2146',
+            '--blue': primaryDark,
+
+            '--md-surface': p.n1(5),
+            '--md-surface-1': p.n1(9),
+            '--md-surface-2': p.n1(13),
+            '--md-surface-3': p.n1(16),
+            '--md-surface-4': p.n1(19),
+            '--md-surface-5': p.n1(22),
+
+            '--md-on-surface': p.n1(96),
+            '--md-on-surface-variant': p.n2(68),
+            '--md-outline': p.n2(34),
+            '--md-outline-variant': p.n2(22),
+            '--mv-glass-bg': 'rgba(' + hexToRgb(p.n1(11)).join(',') + ',0.74)'
         } : {
-            '--md-primary': p.a1(40), '--md-on-primary': p.a1(100), '--md-primary-container': p.a1(90), '--md-on-primary-container': p.a1(10),
-            '--md-secondary': p.a2(40), '--md-on-secondary': p.a2(100), '--md-secondary-container': p.a2(90), '--md-on-secondary-container': p.a2(10),
-            '--md-tertiary': p.a3(40), '--md-on-tertiary': p.a3(100), '--md-tertiary-container': p.a3(90), '--md-on-tertiary-container': p.a3(10),
-            '--md-error': '#BA1A1A', '--md-on-error': '#FFFFFF', '--md-error-container': '#FFDAD6', '--md-on-error-container': '#410002',
-            '--md-success': '#1E7A3C', '--md-success-container': '#C9F0D3', '--md-on-success-container': '#0A3818',
-            '--md-warning': '#8A5100', '--blue': '#1C5DB5',
-            '--md-surface': p.n1(98), '--md-surface-1': p.n1(96), '--md-surface-2': p.n1(94), '--md-surface-3': p.n1(92),
-            '--md-surface-4': p.n1(91), '--md-surface-5': p.n1(90),
-            '--md-on-surface': p.n1(10), '--md-on-surface-variant': p.n2(30), '--md-outline': p.n2(50), '--md-outline-variant': p.n2(80)
+            '--md-primary': primaryLight,
+            '--md-primary-bright': p.a1(60),
+            '--md-primary-deep': p.a1(38),
+            '--md-on-primary': contrastText(primaryLight),
+            '--md-primary-container': p.a1(93),
+            '--md-on-primary-container': p.a1(32),
+
+            '--md-secondary': p.a2(42),
+            '--md-on-secondary': '#FFFFFF',
+            '--md-secondary-container': p.a2(92),
+            '--md-on-secondary-container': p.a2(18),
+
+            '--md-tertiary': '#0891B2',
+            '--md-on-tertiary': '#FFFFFF',
+            '--md-tertiary-container': '#E0F7FA',
+            '--md-on-tertiary-container': '#0E4D5C',
+
+            '--md-error': '#E11D48',
+            '--md-on-error': '#FFFFFF',
+            '--md-error-container': '#FFE4EA',
+            '--md-on-error-container': '#9F1239',
+
+            '--md-success': primaryLight,
+            '--md-success-container': p.a1(93),
+            '--md-on-success-container': p.a1(32),
+
+            '--md-warning': '#D97706',
+            '--mv-warning-container': '#FEF3C7',
+            '--mv-cyan': '#0891B2',
+            '--mv-cyan-container': '#E0F7FA',
+            '--mv-violet': '#6366F1',
+            '--mv-violet-container': '#EEF2FF',
+            '--blue': primaryLight,
+
+            '--md-surface': p.n1(97),
+            '--md-surface-1': '#FFFFFF',
+            '--md-surface-2': p.n1(94),
+            '--md-surface-3': p.n1(91),
+            '--md-surface-4': p.n1(88),
+            '--md-surface-5': p.n1(85),
+
+            '--md-on-surface': p.n1(9),
+            '--md-on-surface-variant': p.n2(40),
+            '--md-outline': p.n2(74),
+            '--md-outline-variant': p.n2(88),
+            '--mv-glass-bg': 'rgba(255,255,255,0.80)'
         };
         // r, g, b triplets for rgba(var(--x-rgb), alpha) in style.css
-        ['primary', 'on-surface', 'error', 'success'].forEach(function (k) {
+        ['primary', 'on-surface', 'error', 'success', 'warning', 'surface'].forEach(function (k) {
             s['--md-' + k + '-rgb'] = hexToRgb(s['--md-' + k]).join(', ');
         });
+        s['--mv-cyan-rgb'] = hexToRgb(s['--mv-cyan']).join(', ');
+        s['--mv-violet-rgb'] = hexToRgb(s['--mv-violet']).join(', ');
         return s;
     }
 
@@ -206,11 +291,11 @@
         // Wallpaper: cards turn translucent so the picture shows through; --mv-bg-dim darkens/lightens it.
         if (bgOn) {
             ['--md-surface-1', '--md-surface-2', '--md-surface-3'].forEach(function (k) {
-                root.style.setProperty(k, 'rgba(' + hexToRgb(r.scheme[k]).join(',') + ',' + (r.dark ? 0.72 : 0.78) + ')');
+                root.style.setProperty(k, 'rgba(' + hexToRgb(r.scheme[k]).join(',') + ',' + (r.dark ? 0.74 : 0.82) + ')');
             });
             root.style.setProperty('--mv-bg-image', 'url("' + img + '")');
             root.style.setProperty('--mv-bg-dim', 'rgba(' + hexToRgb(r.scheme['--md-surface']).join(',') + ',' + (prefs.bgDim / 100) + ')');
-            root.style.setProperty('--mv-surface-glass', 'rgba(' + hexToRgb(r.scheme['--md-surface']).join(',') + ',0.6)');
+            root.style.setProperty('--mv-surface-glass', 'rgba(' + hexToRgb(r.scheme['--md-surface']).join(',') + ',0.68)');
         } else {
             ['--mv-bg-image', '--mv-bg-dim', '--mv-surface-glass'].forEach(function (k) { root.style.removeProperty(k); });
         }
@@ -218,6 +303,9 @@
         root.setAttribute('data-theme', r.dark ? 'dark' : 'light');
         root.style.colorScheme = r.dark ? 'dark' : 'light';
         try { if (hostHas('setChrome')) host.setChrome(r.scheme['--md-surface'], !r.dark); } catch (e) { /* ignore */ }
+        if (typeof global.mvSyncQuickThemeBtn === 'function') {
+            try { global.mvSyncQuickThemeBtn(r.dark); } catch (e) { /* ignore */ }
+        }
         return r;
     }
 

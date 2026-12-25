@@ -12,61 +12,45 @@
 </head>
 <body>
     <div class="container">
-        <header>
-            <div class="header-top-row">
-                <div style="min-width: 0; flex: 1;">
-                    <h1>Magic V2Ray</h1>
-                </div>
-                <div class="header-actions">
-                <div class="lang-switcher">
-                    <select id="lang-select" onchange="changeLanguage(this.value)" style="padding: 4px 8px; border-radius: 4px; background: var(--md-surface-2); color: var(--md-on-surface); border: 1px solid var(--md-outline-variant);">
-                        <option value="auto" data-i18n="lang_auto">Auto (system)</option>
-                        <option value="en">English</option>
-                        <option value="vi">Tiếng Việt</option>
-                        <option value="zh">简体中文</option>
-                        <option value="zh-tw">繁體中文</option>
-                        <option value="ru">Русский</option>
-                        <option value="fa">فارسی</option>
-                    </select>
-                </div>
-                <div class="tab-menu">
-                    <button type="button" id="tab-menu-btn" class="tab-menu-btn"
-                            aria-haspopup="menu" aria-expanded="false" aria-controls="tab-menu"
-                            data-i18n-aria="tab_menu" aria-label="Menu" onclick="toggleTabMenu(event)">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-                    </button>
-                    <div id="tab-menu" class="tab-menu-dropdown" role="menu" aria-labelledby="tab-menu-btn">
-                        <button type="button" role="menuitem" class="tab-menu-item active" aria-current="page" data-tab="tab-dashboard" onclick="switchTab('tab-dashboard', event)" data-i18n="tab_dashboard">Dashboard</button>
-                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-settings" onclick="switchTab('tab-settings', event)" data-i18n="tab_settings">Traffic Settings</button>
-                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-network" onclick="switchTab('tab-network', event)" data-i18n="tab_network">Network Settings</button>
-                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-exclude" onclick="switchTab('tab-exclude', event)" data-i18n="tab_exclude">Exclude Apps</button>
-                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-access" onclick="switchTab('tab-access', event)" data-i18n="tab_access">Access permissions</button>
-                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-routing" onclick="switchTab('tab-routing', event)" data-i18n="tab_routing">Routing Settings</button>
-                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-hosts" onclick="switchTab('tab-hosts', event)" data-i18n="tab_hosts">Custom Hosts</button>
-                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-log" onclick="switchTab('tab-log', event)" data-i18n="tab_log">Xray Log</button>
-                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-latency" onclick="switchTab('tab-latency', event)" data-i18n="tab_latency">Network Latency</button>
-                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-traffic" onclick="switchTab('tab-traffic', event)" data-i18n="tab_traffic">Traffic Monitor</button>
-                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-appsettings" onclick="switchTab('tab-appsettings', event)" data-i18n="tab_appsettings">App Settings</button>
-                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-about" onclick="switchTab('tab-about', event)" data-i18n="tab_about">About</button>
-                    </div>
-                </div>
-                </div>
-            </div>
-            <div class="header-top-row">
-              <div style="flex: 1; min-width: 0;">
-                <div class="status-badge" id="service-status" role="button" tabindex="0"
-                        onclick="openProxyInfo()"
-                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProxyInfo();}">Status: Checking...</div>
-                <div class="status-ip" id="status-ip" data-i18n="status_ip_hint">Tap the status to check</div>
-              </div>
-            </div>
-            <section class="control-actions header-control-actions">
-                <button class="btn btn-start" onclick="toggleService('start')" data-i18n="btn_start">Start Engine</button>
-                <button class="btn btn-stop" onclick="toggleService('stop')" data-i18n="btn_stop">Stop Engine</button>
-            </section>
-        </header>
+        <!-- Sub-page top bar (only visible on secondary pages like Routing, Exclude, Hosts, Settings, About) -->
+        <div id="mv-subpage-bar" class="mv-subpage-bar" style="display:none;">
+            <button type="button" class="mv-icon-btn" onclick="mvGoBack()" data-i18n-aria="pinfo_back" aria-label="Back">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+            </button>
+            <h2 id="mv-subpage-title" class="mv-subpage-title"></h2>
+            <span class="mv-subpage-spacer"></span>
+        </div>
 
+        <!-- Monitor 3-in-1 segmented header (only visible on Traffic / Latency / Log tabs) -->
+        <div id="mv-monitor-bar" class="mv-monitor-bar" style="display:none;">
+            <div class="mv-monitor-head">
+                <h2 data-i18n="monitor_title">Monitor</h2>
+            </div>
+            <div class="mv-seg-control" role="tablist">
+                <button type="button" role="tab" class="mv-seg-item active" data-tab="tab-traffic" onclick="switchTab('tab-traffic', event)" data-i18n="monitor_seg_traffic">Traffic</button>
+                <button type="button" role="tab" class="mv-seg-item" data-tab="tab-latency" onclick="switchTab('tab-latency', event)" data-i18n="monitor_seg_latency">Latency &amp; IP</button>
+                <button type="button" role="tab" class="mv-seg-item" data-tab="tab-log" onclick="switchTab('tab-log', event)" data-i18n="monitor_seg_log">Logs</button>
+            </div>
+        </div>
+
+        <!-- ===== Tab 1: Home / Dashboard ===== -->
         <div id="tab-dashboard" class="tab-content active">
+            <header class="mv-home-header">
+                <div class="mv-brand">
+                    <h1>Magic V2Ray</h1>
+                    <span id="home-mode-pill" class="mv-mode-pill" data-i18n="home_mode_root">ROOT · CORE</span>
+                </div>
+                <div class="mv-header-actions">
+                    <button type="button" id="btn-quick-theme" class="mv-icon-btn" data-i18n-aria="lbl_theme" aria-label="Theme">
+                        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </button>
+                    <button type="button" id="home-add-btn" class="mv-icon-btn mv-icon-btn--accent" onclick="toggleDashMenu(event)" data-i18n-aria="btn_add" aria-label="Add">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                    </button>
+                </div>
+            </header>
+
             <div id="update-banner" class="ext-banner update-banner" style="display:none;">
                 <div class="ext-banner-text">
                     <strong id="update-banner-title"></strong>
@@ -84,42 +68,100 @@
                 </div>
                 <button class="btn btn-stop" onclick="endExternalSession()" data-i18n="ext_btn_disconnect">Disconnect</button>
             </div>
-            <div class="dash-head">
-                <h3 id="dash-title" class="dash-title" data-i18n="categories_title">Connection categories</h3>
-                <div class="dash-more">
-                    <button type="button" id="dash-more-btn" class="dash-more-btn"
-                            aria-haspopup="menu" aria-expanded="false" aria-controls="dash-more-menu"
-                            data-i18n-aria="tab_menu" aria-label="Menu" onclick="toggleDashMenu(event)">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-                    </button>
-                    <div id="dash-more-menu" class="dash-more-menu" role="menu" aria-labelledby="dash-more-btn" onclick="event.stopPropagation()">
-                        <div id="dash-import-items">
-                            <button type="button" role="menuitem" class="dash-menu-item dash-menu-item-main" onclick="toggleImportCard(); closeDashMenu();" data-i18n="import_title">Import configuration profile</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="importFromClipboard(); closeDashMenu();" data-i18n="import_from_clipboard">Import from Clipboard</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="importFromFile(); closeDashMenu();" data-i18n="import_from_file">Import from File</button>
-                            <div class="dash-menu-divider" role="separator"></div>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openAddCategoryModal(); closeDashMenu();" data-i18n="add_category">Add category</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openAddProviderModal(); closeDashMenu();" data-i18n="add_provider_site">Add provider website</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openPolicyGroupModal(); closeDashMenu();" data-i18n="add_policy_group">Add policy group</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openProxyChainModal(); closeDashMenu();" data-i18n="add_proxy_chain">Add Proxy Chain</button>
-                            <div class="dash-menu-divider" role="separator"></div>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('vmess'); closeDashMenu();" data-i18n="add_vmess">Add VMess</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('vless'); closeDashMenu();" data-i18n="add_vless">Add VLESS</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('trojan'); closeDashMenu();" data-i18n="add_trojan">Add Trojan</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('shadowsocks'); closeDashMenu();" data-i18n="add_shadowsocks">Add Shadowsocks</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('wireguard'); closeDashMenu();" data-i18n="add_wireguard">Add WireGuard</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('hysteria2'); closeDashMenu();" data-i18n="add_hysteria2">Add Hysteria2</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('masque'); closeDashMenu();" data-i18n="add_masque">Add MASQUE</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('socks'); closeDashMenu();" data-i18n="add_socks">Add SOCKS</button>
-                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('http'); closeDashMenu();" data-i18n="add_http">Add HTTP Proxy</button>
-                            <div class="dash-menu-divider" role="separator"></div>
-                        </div>
-                        <div class="setting-item-row toggle-row">
-                            <label for="set-promode"><span data-i18n="lbl_promode">Professional Mode</span><small data-i18n="desc_promode">Write config.json by hand instead of picking a node</small></label>
-                            <input type="checkbox" id="set-promode" onchange="toggleProMode(this)">
-                        </div>
-                    </div>
+
+            <!-- Hero Connection Card -->
+            <section class="mv-hero-card" id="mv-hero-card">
+                <div class="mv-hero-top">
+                    <div class="status-badge inactive" id="service-status" role="button" tabindex="0"
+                         onclick="openProxyInfo()"
+                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProxyInfo();}">Status: Checking...</div>
+                    <div class="status-ip" id="status-ip" data-i18n="status_ip_hint">Tap the status to check</div>
                 </div>
+
+                <div class="mv-orb-stage">
+                    <button type="button" id="hero-power-btn" class="mv-power-orb is-stopped" onclick="onHeroPowerClick()" aria-label="Power">
+                        <span class="mv-orb-ring">
+                            <span class="mv-orb-core">
+                                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
+                            </span>
+                        </span>
+                    </button>
+                    <div id="hero-power-hint" class="mv-orb-hint" data-i18n="home_tap_start">Tap to start core</div>
+                </div>
+
+                <button type="button" class="mv-ip-strip" onclick="openProxyInfo()">
+                    <span class="mv-ip-strip-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        <span data-i18n="home_check_ip">Check Exit IP &amp; Ping</span>
+                    </span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+            </section>
+
+            <!-- Active Server Summary -->
+            <div class="mv-section-row">
+                <span class="mv-section-label" data-i18n="home_active_node">Active Server</span>
+                <button type="button" class="mv-link-btn" onclick="switchTab('tab-nodes')" data-i18n="home_switch_node">Switch →</button>
+            </div>
+            <div id="home-active-card" class="mv-active-node-card" onclick="switchTab('tab-nodes')" role="button" tabindex="0">
+                <div class="mv-node-badge" id="home-node-code">DIR</div>
+                <div class="mv-active-node-info">
+                    <div class="mv-active-node-name" id="home-node-name" data-i18n="builtin_direct_name">Direct Routing</div>
+                    <div class="mv-active-node-meta" id="home-node-meta" data-i18n="builtin_direct_meta">FREEDOM | Core routing only, no tunnel</div>
+                </div>
+                <span class="mv-node-ping" id="home-node-ping" hidden></span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--md-on-surface-variant);flex-shrink:0;"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+
+            <!-- Quick Actions (4 tiles) -->
+            <div class="mv-quick-grid">
+                <button type="button" class="mv-quick-tile" onclick="importFromClipboard()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+                    <span data-i18n="home_quick_clipboard">Paste link</span>
+                </button>
+                <button type="button" class="mv-quick-tile" onclick="openQuickImport()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    <span data-i18n="home_quick_sub">Import Sub</span>
+                </button>
+                <button type="button" class="mv-quick-tile" onclick="switchTab('tab-latency')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+                    <span data-i18n="home_quick_latency">Latency</span>
+                </button>
+                <button type="button" class="mv-quick-tile" onclick="openQuickProMode()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    <span data-i18n="home_quick_pro">Pro Mode</span>
+                </button>
+            </div>
+
+            <!-- Empty Onboarding Card (shown when no user configs exist) -->
+            <section id="home-empty-card" class="mv-empty-card" style="display:none;">
+                <div class="mv-empty-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+                </div>
+                <h3 data-i18n="home_empty_title">No servers configured yet</h3>
+                <p data-i18n="home_empty_desc">Paste a VLESS / VMess / Trojan link, import a subscription URL, or pick a file to get started.</p>
+                <div class="mv-empty-actions">
+                    <button type="button" class="btn btn-primary" onclick="importFromClipboard()" data-i18n="home_quick_clipboard">Paste link</button>
+                    <button type="button" class="btn btn-secondary" onclick="openQuickImport()" data-i18n="home_empty_import">Import Link / File</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== Tab 2: Servers / Nodes ===== -->
+        <div id="tab-nodes" class="tab-content">
+            <div class="mv-page-header">
+                <h2 id="dash-title" class="dash-title" data-i18n="categories_title">Connection categories</h2>
+                <button type="button" id="dash-more-btn" class="mv-pill-add-btn"
+                        aria-haspopup="menu" aria-expanded="false" aria-controls="dash-more-menu"
+                        onclick="toggleDashMenu(event)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                    <span data-i18n="btn_add">Add</span>
+                </button>
+            </div>
+
+            <div class="mv-search-bar">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                <input type="text" id="nodes-search-input" oninput="filterNodesList(this.value)" data-i18n-placeholder="ph_nodes_search" placeholder="Search servers, protocol or host…" autocomplete="off">
             </div>
 
             <section id="pro-config-section" class="pro-config-section dash-card" style="display:none;">
@@ -740,7 +782,39 @@
         <!-- ===== App Settings Tab ===== -->
         <div id="tab-appsettings" class="tab-content">
             <section class="settings-form-panel">
-                <h3 data-i18n="app_settings_title">App settings</h3>
+                <div class="mv-page-header">
+                    <h2 data-i18n="app_settings_title">App settings</h2>
+                </div>
+
+                <!-- Bento Shortcut Grid: Network & Routing tools -->
+                <div class="mv-bento-label" data-i18n="grp_network_routing">Network &amp; Routing</div>
+                <div class="mv-bento-grid">
+                    <button type="button" class="mv-bento-tile" onclick="switchTab('tab-routing', event)">
+                        <span class="mv-bento-icon is-primary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="M15 9l6-6"/></svg></span>
+                        <span class="mv-bento-title" data-i18n="tab_routing">Routing Settings</span>
+                    </button>
+                    <button type="button" class="mv-bento-tile" onclick="switchTab('tab-exclude', event)">
+                        <span class="mv-bento-icon is-cyan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.69 14a6.9 6.9 0 0 0 .31-2V5l-8-3-3.16 1.18"/><path d="M4.73 4.73L4 5v7c0 6 8 10 8 10a20.29 20.29 0 0 0 5.62-4.38"/><path d="M1 1l22 22"/></svg></span>
+                        <span class="mv-bento-title" data-i18n="tab_exclude">Exclude Apps</span>
+                    </button>
+                    <button type="button" class="mv-bento-tile" onclick="switchTab('tab-hosts', event)">
+                        <span class="mv-bento-icon is-violet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+                        <span class="mv-bento-title" data-i18n="tab_hosts">Custom Hosts</span>
+                    </button>
+                    <button type="button" class="mv-bento-tile" onclick="switchTab('tab-settings', event)">
+                        <span class="mv-bento-icon is-primary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span>
+                        <span class="mv-bento-title" data-i18n="tab_settings">Traffic Settings</span>
+                    </button>
+                    <button type="button" class="mv-bento-tile" onclick="switchTab('tab-network', event)">
+                        <span class="mv-bento-icon is-cyan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="8" rx="2"/><path d="M6 10h.01M10 10h.01M6 18h12M12 14v4"/></svg></span>
+                        <span class="mv-bento-title" data-i18n="tab_network">Network Settings</span>
+                    </button>
+                    <button type="button" class="mv-bento-tile" onclick="switchTab('tab-access', event)">
+                        <span class="mv-bento-icon is-violet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z"/></svg></span>
+                        <span class="mv-bento-title" data-i18n="tab_access">Access permissions</span>
+                    </button>
+                </div>
+
                 <div class="settings-group-box">
                     <h4 data-i18n="grp_appearance">Appearance</h4>
                     <div class="setting-item-row">
@@ -759,6 +833,10 @@
                             <option value="custom" data-i18n="color_custom">Choose custom color...</option>
                         </select>
                     </div>
+                    <div class="setting-item-row theme-presets-row">
+                        <label><span data-i18n="lbl_theme_presets">Theme palette (18 colors)</span><small data-i18n="desc_theme_presets">Tap any swatch to restyle the app instantly</small></label>
+                        <div id="app-color-presets" class="theme-presets-grid"></div>
+                    </div>
                     <!-- Only shown inside the APK (window.ksu.applyUiScale): changes the density the app is laid out with -->
                     <div class="setting-item-row" id="app-dpi-row" style="display:none;">
                         <label for="app-dpi"><span data-i18n="lbl_ui_scale">Display size (DPI)</span><small data-i18n="desc_ui_scale">Make the whole app interface larger or smaller. The screen reloads when you change it.</small></label>
@@ -770,6 +848,18 @@
                             <option value="110">110%</option>
                             <option value="125">125%</option>
                             <option value="150">150%</option>
+                        </select>
+                    </div>
+                    <div class="setting-item-row">
+                        <label for="lang-select"><span data-i18n="lbl_language">Language</span></label>
+                        <select id="lang-select" onchange="changeLanguage(this.value)">
+                            <option value="auto" data-i18n="lang_auto">Auto (system)</option>
+                            <option value="en">English</option>
+                            <option value="vi">Tiếng Việt</option>
+                            <option value="zh">简体中文</option>
+                            <option value="zh-tw">繁體中文</option>
+                            <option value="ru">Русский</option>
+                            <option value="fa">فارسی</option>
                         </select>
                     </div>
                     <div class="setting-item-row app-color-current" id="app-color-current" hidden>
@@ -879,6 +969,13 @@
                         <button type="button" class="btn btn-secondary" id="btn-export-logs" data-i18n="btn_export_logs">Export</button>
                     </div>
                 </div>
+
+                <div class="settings-group-box mv-about-entry" onclick="switchTab('tab-about', event)" role="button" tabindex="0">
+                    <div class="setting-item-row">
+                        <label><span data-i18n="tab_about">About</span><small data-i18n="about_tagline">System-wide proxy for rooted Android, powered by Xray-core.</small></label>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--md-on-surface-variant);flex-shrink:0;"><path d="M9 18l6-6-6-6"/></svg>
+                    </div>
+                </div>
             </section>
         </div>
 
@@ -945,7 +1042,7 @@
         <div id="tab-proxyinfo" class="tab-content">
             <section class="settings-form-panel pinfo-panel">
                 <div class="pinfo-toolbar settings-group-box">
-                    <button type="button" class="modal-icon-btn pinfo-back" onclick="switchTab('tab-dashboard')" data-i18n-aria="pinfo_back" aria-label="Back">&#8592;</button>
+                    <button type="button" class="modal-icon-btn pinfo-back" onclick="switchTab('tab-dashboard')" data-i18n-aria="pinfo_back" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                     <h3 data-i18n="pinfo_title">Proxy connection</h3>
                     <button type="button" class="btn btn-secondary pinfo-refresh" id="pinfo-refresh-btn" onclick="refreshProxyInfo()" data-i18n="pinfo_refresh">Check again</button>
                 </div>
@@ -1154,6 +1251,92 @@
             </section>
         </div>
     </div>
+
+    <!-- Floating Liquid Glass Bottom Navigation Bar (only Liquid Glass element per design) -->
+    <nav id="mv-bottom-nav" class="mv-bottom-nav" aria-label="Main navigation">
+        <button type="button" class="mv-nav-item active" data-nav="home" onclick="switchTab('tab-dashboard', event)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
+            <span data-i18n="nav_home">Home</span>
+        </button>
+        <button type="button" class="mv-nav-item" data-nav="nodes" onclick="switchTab('tab-nodes', event)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg>
+            <span data-i18n="nav_nodes">Servers</span>
+        </button>
+        <button type="button" class="mv-nav-item" data-nav="monitor" onclick="openMonitorTab(event)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            <span data-i18n="nav_monitor">Monitor</span>
+        </button>
+        <button type="button" class="mv-nav-item" data-nav="settings" onclick="switchTab('tab-appsettings', event)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span data-i18n="nav_settings">Settings</span>
+        </button>
+    </nav>
+
+    <!-- Add Configuration Bottom Sheet (replaces cramped [...] dropdown) -->
+    <div id="dash-more-backdrop" class="mv-sheet-backdrop" onclick="closeDashMenu()"></div>
+    <div id="dash-more-menu" class="dash-more-menu mv-bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-add-title" onclick="event.stopPropagation()">
+        <div class="mv-sheet-handle"><span></span></div>
+        <div class="mv-sheet-head">
+            <h3 id="sheet-add-title" data-i18n="sheet_add_title">Add Configuration &amp; Server</h3>
+            <button type="button" class="modal-icon-btn" onclick="closeDashMenu()" aria-label="Close">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div id="dash-import-items">
+            <div class="mv-sheet-sec-title" data-i18n="sheet_sec_quick">Quick Import</div>
+            <div class="mv-sheet-quick-grid">
+                <button type="button" class="mv-sheet-quick-btn is-primary" onclick="importFromClipboard(); closeDashMenu();">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+                    <span data-i18n="btn_paste">Paste</span>
+                </button>
+                <button type="button" class="mv-sheet-quick-btn" onclick="openQuickImport(); closeDashMenu();">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    <span data-i18n="home_quick_sub">Import Sub</span>
+                </button>
+                <button type="button" class="mv-sheet-quick-btn" onclick="importFromFile(); closeDashMenu();">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span data-i18n="import_from_file">Import from File</span>
+                </button>
+            </div>
+
+            <div class="mv-sheet-sec-title" data-i18n="sheet_sec_org">Organize &amp; Advanced</div>
+            <div class="mv-sheet-org-grid">
+                <button type="button" class="mv-sheet-org-btn" onclick="openAddCategoryModal(); closeDashMenu();">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><path d="M12 11v6M9 14h6"/></svg>
+                    <span data-i18n="add_category">Add category</span>
+                </button>
+                <button type="button" class="mv-sheet-org-btn" onclick="openPolicyGroupModal(); closeDashMenu();">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                    <span data-i18n="add_policy_group">Add policy group</span>
+                </button>
+                <button type="button" class="mv-sheet-org-btn" onclick="openProxyChainModal(); closeDashMenu();">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M6 3v12M18 9a9 9 0 0 1-9 9"/></svg>
+                    <span data-i18n="add_proxy_chain">Add Proxy Chain</span>
+                </button>
+                <button type="button" class="mv-sheet-org-btn" onclick="openAddProviderModal(); closeDashMenu();">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    <span data-i18n="add_provider_site">Add provider website</span>
+                </button>
+            </div>
+
+            <div class="mv-sheet-sec-title" data-i18n="sheet_sec_manual">Add by Protocol</div>
+            <div class="mv-sheet-proto-grid">
+                <button type="button" class="mv-sheet-proto-chip" onclick="openNewNodeModal('vless'); closeDashMenu();">VLESS</button>
+                <button type="button" class="mv-sheet-proto-chip" onclick="openNewNodeModal('vmess'); closeDashMenu();">VMess</button>
+                <button type="button" class="mv-sheet-proto-chip" onclick="openNewNodeModal('trojan'); closeDashMenu();">Trojan</button>
+                <button type="button" class="mv-sheet-proto-chip" onclick="openNewNodeModal('shadowsocks'); closeDashMenu();">Shadowsocks</button>
+                <button type="button" class="mv-sheet-proto-chip" onclick="openNewNodeModal('wireguard'); closeDashMenu();">WireGuard</button>
+                <button type="button" class="mv-sheet-proto-chip" onclick="openNewNodeModal('hysteria2'); closeDashMenu();">Hysteria2</button>
+                <button type="button" class="mv-sheet-proto-chip" onclick="openNewNodeModal('masque'); closeDashMenu();">MASQUE</button>
+                <button type="button" class="mv-sheet-proto-chip" onclick="openNewNodeModal('socks'); closeDashMenu();">SOCKS</button>
+                <button type="button" class="mv-sheet-proto-chip" onclick="openNewNodeModal('http'); closeDashMenu();">HTTP</button>
+            </div>
+        </div>
+        <div class="setting-item-row toggle-row mv-sheet-pro-row">
+            <label for="set-promode"><span data-i18n="lbl_promode">Professional Mode</span><small data-i18n="desc_promode">Write config.json by hand instead of picking a node</small></label>
+            <input type="checkbox" id="set-promode" onchange="toggleProMode(this); closeDashMenu();">
+        </div>
+    </div>
     <script src="native-shim.js"></script>
     <script src="helper.js"></script>
     <script src="i18n.js"></script>
@@ -1175,7 +1358,7 @@
         <div class="update-dialog" role="dialog" aria-modal="true" aria-labelledby="test-log-title">
             <div class="update-dialog-head">
                 <div class="update-dialog-titles"><h2 id="test-log-title"></h2></div>
-                <button type="button" class="modal-icon-btn" id="test-log-x" onclick="closeTestLog()" aria-label="Close">&#10005;</button>
+                <button type="button" class="modal-icon-btn" id="test-log-x" onclick="closeTestLog()" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
             </div>
             <pre class="update-notes" id="test-log-body" style="margin:0; white-space:pre-wrap; font:12px ui-monospace,monospace; user-select:text;"></pre>
             <div class="update-dialog-actions">
@@ -1193,7 +1376,7 @@
                     <h2 id="update-modal-title" data-i18n="update_modal_title">New update available</h2>
                     <small id="update-modal-sub"></small>
                 </div>
-                <button type="button" class="modal-icon-btn" id="update-modal-x" aria-label="Close">&#10005;</button>
+                <button type="button" class="modal-icon-btn" id="update-modal-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
             </div>
             <div class="update-notes" id="update-modal-notes"></div>
             <div class="update-dialog-actions">
@@ -1289,9 +1472,9 @@ extras  uri, name, exclude</pre>
     <div id="edit-node-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeEditNodeModal()">←</button>
+                <button class="modal-icon-btn" onclick="closeEditNodeModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 id="modal-edit-title-text" data-i18n="modal_edit_title">Config settings</h2>
-                <button class="modal-icon-btn check-btn" onclick="saveEditedNode()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="saveEditedNode()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body">
                 <div class="edit-item-field">
@@ -1853,9 +2036,9 @@ extras  uri, name, exclude</pre>
     <div id="proxy-chain-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeProxyChainModal()">←</button>
+                <button class="modal-icon-btn" onclick="closeProxyChainModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 data-i18n="modal_proxy_chain_title">Add Proxy Chain</h2>
-                <button class="modal-icon-btn check-btn" onclick="saveProxyChain()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="saveProxyChain()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 18px;">
                 <div class="chain-info-box" data-i18n="proxy_chain_desc">
@@ -1877,9 +2060,9 @@ extras  uri, name, exclude</pre>
     <div id="import-routing-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeImportRoutingModal()">←</button>
+                <button class="modal-icon-btn" onclick="closeImportRoutingModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 data-i18n="modal_import_rules_title">Import Presets from JSON</h2>
-                <button class="modal-icon-btn check-btn" onclick="importRoutingRulesFromJson()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="importRoutingRulesFromJson()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
                 <div class="chain-info-box" data-i18n="import_rules_desc">
@@ -1901,9 +2084,9 @@ extras  uri, name, exclude</pre>
     <div id="geo-download-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="geoCloseDownload()">←</button>
+                <button class="modal-icon-btn" onclick="geoCloseDownload()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 data-i18n="geo_menu_download">Download geo database from URL</h2>
-                <button class="modal-icon-btn check-btn" id="geo-dl-btn" onclick="geoDownload()">✓</button>
+                <button class="modal-icon-btn check-btn" id="geo-dl-btn" onclick="geoDownload()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
                 <div class="chain-info-box" data-i18n="geo_dl_desc">
@@ -1920,9 +2103,9 @@ extras  uri, name, exclude</pre>
     <div id="routing-rule-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeRoutingRuleModal()">←</button>
+                <button class="modal-icon-btn" onclick="closeRoutingRuleModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 id="routing-rule-modal-title" data-i18n="modal_add_rule_title">Add Routing Rule</h2>
-                <button class="modal-icon-btn check-btn" onclick="saveRoutingRule()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="saveRoutingRule()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body">
                 <div class="edit-item-field">
@@ -2000,9 +2183,9 @@ extras  uri, name, exclude</pre>
     <div id="process-picker-modal" class="modal-overlay" style="display: none; z-index: 2100;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeProcessPicker()">←</button>
+                <button class="modal-icon-btn" onclick="closeProcessPicker()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 data-i18n="modal_process_picker_title">Select apps</h2>
-                <button class="modal-icon-btn check-btn" onclick="confirmProcessPicker()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="confirmProcessPicker()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body">
                 <div class="hosts-search-bar">
@@ -2026,9 +2209,9 @@ extras  uri, name, exclude</pre>
     <div id="hosts-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeHostModal()">←</button>
+                <button class="modal-icon-btn" onclick="closeHostModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 id="hosts-modal-title" data-i18n="modal_add_host_title">Add Host</h2>
-                <button class="modal-icon-btn check-btn" onclick="saveHostEntry()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="saveHostEntry()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body">
                 <div class="edit-item-field">
@@ -2047,9 +2230,9 @@ extras  uri, name, exclude</pre>
     <div id="dns-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeDnsModal()">←</button>
+                <button class="modal-icon-btn" onclick="closeDnsModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 data-i18n="modal_dns_title">DNS servers</h2>
-                <button class="modal-icon-btn check-btn" onclick="saveDnsModal()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="saveDnsModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body dns-modal-body" id="dns-modal-body"></div>
         </div>
@@ -2059,9 +2242,9 @@ extras  uri, name, exclude</pre>
     <div id="edit-sub-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeEditSubModal()">←</button>
+                <button class="modal-icon-btn" onclick="closeEditSubModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 data-i18n="modal_edit_sub_title">Edit Subscription</h2>
-                <button class="modal-icon-btn check-btn" onclick="saveEditedSubscription()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="saveEditedSubscription()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
                 <div class="edit-item-field">
@@ -2104,9 +2287,9 @@ extras  uri, name, exclude</pre>
     <div id="remote-web-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button type="button" class="modal-icon-btn" id="rw-cancel">←</button>
+                <button type="button" class="modal-icon-btn" id="rw-cancel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 data-i18n="grp_remote_web">Expose WebUI</h2>
-                <button type="button" class="modal-icon-btn check-btn" id="rw-ok">✓</button>
+                <button type="button" class="modal-icon-btn check-btn" id="rw-ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body">
                 <div class="setting-item-row">
@@ -2133,9 +2316,9 @@ extras  uri, name, exclude</pre>
     <div id="color-picker-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button type="button" class="modal-icon-btn" id="cp-cancel">←</button>
+                <button type="button" class="modal-icon-btn" id="cp-cancel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 data-i18n="cp_title">Choose a color</h2>
-                <button type="button" class="modal-icon-btn check-btn" id="cp-ok">✓</button>
+                <button type="button" class="modal-icon-btn check-btn" id="cp-ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body cp-body">
                 <div class="cp-preview-row">
@@ -2154,9 +2337,9 @@ extras  uri, name, exclude</pre>
     <div id="add-provider-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeAddProviderModal()">←</button>
+                <button class="modal-icon-btn" onclick="closeAddProviderModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 data-i18n="modal_add_provider_title">Add provider website</h2>
-                <button class="modal-icon-btn check-btn" onclick="saveNewProvider()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="saveNewProvider()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
                 <div class="edit-item-field">
@@ -2176,9 +2359,9 @@ extras  uri, name, exclude</pre>
     <div id="add-category-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeAddCategoryModal()">←</button>
+                <button class="modal-icon-btn" onclick="closeAddCategoryModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 data-i18n="modal_add_category_title">Add category</h2>
-                <button class="modal-icon-btn check-btn" onclick="saveNewCategory()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="saveNewCategory()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
                 <div class="edit-item-field">
@@ -2193,9 +2376,9 @@ extras  uri, name, exclude</pre>
     <div id="move-node-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeMoveNodeModal()">←</button>
+                <button class="modal-icon-btn" onclick="closeMoveNodeModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 data-i18n="modal_move_node_title">Move to category</h2>
-                <button class="modal-icon-btn check-btn" onclick="confirmMoveNode()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="confirmMoveNode()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
                 <div class="edit-item-field">
@@ -2214,9 +2397,9 @@ extras  uri, name, exclude</pre>
     <div id="policy-group-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closePolicyGroupModal()">←</button>
+                <button class="modal-icon-btn" onclick="closePolicyGroupModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 id="pg-modal-title" data-i18n="modal_add_pg_title">Add policy group</h2>
-                <button class="modal-icon-btn check-btn" onclick="savePolicyGroup()">✓</button>
+                <button class="modal-icon-btn check-btn" onclick="savePolicyGroup()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
             </header>
             <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
                 <div class="edit-item-field">
@@ -2253,7 +2436,7 @@ extras  uri, name, exclude</pre>
     <div id="sio-modal" class="modal-overlay" style="display: none;">
         <div class="modal-window">
             <header class="modal-header">
-                <button class="modal-icon-btn" onclick="closeSettingsIoModal()" data-i18n-aria="pinfo_back" aria-label="Back">←</button>
+                <button class="modal-icon-btn" onclick="closeSettingsIoModal()" data-i18n-aria="pinfo_back" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>
                 <h2 id="sio-title">Export settings</h2>
                 <span style="width:46px"></span>
             </header>
@@ -2283,10 +2466,10 @@ extras  uri, name, exclude</pre>
         </div>
     </div>
 
-    <div id="loading-overlay" class="modal-overlay" style="display: none; justify-content: center; align-items: center; z-index: 9999; backdrop-filter: blur(3px);">
-        <div style="background: rgba(0, 0, 0, 0.85); padding: 24px 40px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 16px; border: 1px solid #333; box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
+    <div id="loading-overlay" class="modal-overlay mv-loading-overlay" style="display: none;">
+        <div class="mv-loading-card">
             <div class="spinner"></div>
-            <div id="loading-text" style="color: #fff; font-size: 15px; font-weight: 500;" data-i18n="loading_please_wait">Please wait...</div>
+            <div id="loading-text" class="mv-loading-text" data-i18n="loading_please_wait">Please wait...</div>
         </div>
     </div>
 </body>

@@ -75,8 +75,9 @@ final class ProxyNotifier {
         } else {
             up = rootShown;
         }
-        if (up && trafficEnabled(app)) TrafficMeter.start(app);
+        if (up) TrafficMeter.start(app);
         else TrafficMeter.stop();
+        if (!trafficEnabled(app)) TrafficMeter.clearNotificationText();
     }
 
     /** Re-posts the notification with the latest numbers; no-op while the proxy is down. */
@@ -166,6 +167,9 @@ final class ProxyNotifier {
         ExternalApi.observe(c, running, running ? null : ExternalApi.REASON_STOPPED);
         rootShown = running;
         syncTraffic(c);
+        if (!running) {
+            TrafficHistoryStore.resetWatermark(c);
+        }
         try {
             if (running) {
                 ensureChannel(c);

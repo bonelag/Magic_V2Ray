@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 // Version comes from the module's own module.prop so the APK and the module
@@ -10,10 +11,15 @@ def modProp = { String key ->
 }
 
 def genRes = layout.buildDirectory.dir("generated/module-res").get().asFile
+def genNativeAssets = layout.buildDirectory.dir("generated/native-assets").get().asFile
 
 android {
     namespace 'com.huskydg.magicv2ray'
-    compileSdk 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId 'com.huskydg.magicv2ray'
@@ -26,6 +32,12 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlin {
+        compilerOptions {
+            jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        }
     }
 
     // xray / xhuskydg_helper (curl is built into it) ship as libxray.so etc. in jniLibs. They are
@@ -72,11 +84,13 @@ android {
             // Java resources land at the root of the APK. That is where the module
             // installer files live, which is what lets the APK be flashed as a zip.
             resources.srcDir genRes
+            assets.srcDir genNativeAssets
         }
     }
 
     buildFeatures {
         aidl true      // IHotspotService (Shizuku UserService)
+        compose true
     }
 
     lint {
@@ -99,6 +113,20 @@ dependencies {
     implementation 'com.github.MuntashirAkon:libadb-android:3.1.1'
     // libadb's same-device pairing needs the hidden Conscrypt.exportKeyingMaterial (see HiddenApi.java).
     implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:4.3'
+
+    // Native UI stack: Jetpack Compose + Material 3 + Kyant0 Liquid Glass Backdrop + QuickJS compiler
+    implementation platform('androidx.compose:compose-bom:2026.05.00')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-extended'
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.9.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'io.github.kyant0:backdrop:2.0.2'
+    implementation 'io.github.dokar3:quickjs-kt:1.1.4'
 }
 
 // The APK doubles as a flashable module zip (rename .apk -> .zip). Magisk,
@@ -143,9 +171,120 @@ tasks.register('checkNativeLibs') {
     }
 }
 
-tasks.matching { it.name == 'preBuild' }.configureEach {
-    dependsOn 'stageModuleAssets', 'checkNativeLibs'
+tasks.register('generateNativeI18n') {
+    def inFile = file("$projectDir/src/main/assets/webroot/i18n.js")
+    def outFile = file("$genNativeAssets/native/i18n.json")
+    inputs.file(inFile)
+    outputs.file(outFile)
+    doLast {
+        String src = inFile.getText('UTF-8')
+        int start = src.indexOf('{', src.indexOf('const i18n'))
+        if (start < 0) throw new GradleException("Could not locate i18n object in i18n.js")
+        // Extract balanced JS object literal and normalize to strict JSON
+        int len = src.length()
+        int i = start
+        int depth = 0
+        StringBuilder sb = new StringBuilder(src.length())
+        while (i < len) {
+            char c = src.charAt(i)
+            if (c == ('/' as char) && i + 1 < len) {
+                char n = src.charAt(i + 1)
+                if (n == ('/' as char)) {
+                    i += 2
+                    while (i < len && src.charAt(i) != ('\n' as char)) i++
+                    continue
+                } else if (n == ('*' as char)) {
+                    i += 2
+                    while (i + 1 < len && !(src.charAt(i) == ('*' as char) && src.charAt(i + 1) == ('/' as char))) i++
+                    i += 2
+                    continue
+                }
+            }
+            if (c == ('"' as char) || c == ('\'' as char)) {
+                char quote = c
+                i++
+                sb.append('"')
+                while (i < len) {
+                    char sc = src.charAt(i)
+                    if (sc == ('\\' as char) && i + 1 < len) {
+                        char nx = src.charAt(i + 1)
+                        if (nx == ('\'' as char)) {
+                            sb.append('\'')
+                        } else if (nx == ('"' as char)) {
+                            sb.append('\\"')
+                        } else {
+                            sb.append('\\').append(nx)
+                        }
+                        i += 2
+                        continue
+                    }
+                    if (sc == quote) {
+                        i++
+                        break
+                    }
+                    if (sc == ('"' as char)) sb.append('\\"')
+                    else if (sc == ('\n' as char)) sb.append('\\n')
+                    else if (sc == ('\r' as char)) { /* skip */ }
+                    else if (sc == ('\t' as char)) sb.append('\\t')
+                    else sb.append(sc)
+                    i++
+                }
+                sb.append('"')
+                continue
+            }
+            if (c == ('{' as char)) {
+                depth++
+                sb.append(c)
+                i++
+                continue
+            }
+            if (c == ('}' as char)) {
+                // strip trailing comma if present
+                int k = sb.length() - 1
+                while (k >= 0 && Character.isWhitespace(sb.charAt(k))) k--
+                if (k >= 0 && sb.charAt(k) == (',' as char)) sb.deleteCharAt(k)
+                depth--
+                sb.append(c)
+                i++
+                if (depth == 0) break
+                continue
+            }
+            if (c == (']' as char)) {
+                int k = sb.length() - 1
+                while (k >= 0 && Character.isWhitespace(sb.charAt(k))) k--
+                if (k >= 0 && sb.charAt(k) == (',' as char)) sb.deleteCharAt(k)
+                sb.append(c)
+                i++
+                continue
+            }
+            if (Character.isJavaIdentifierStart(c)) {
+                int j = i + 1
+                while (j < len && (Character.isJavaIdentifierPart(src.charAt(j)) || src.charAt(j) == ('-' as char))) j++
+                int p = j
+                while (p < len && Character.isWhitespace(src.charAt(p))) p++
+                String tok = src.substring(i, j)
+                if (p < len && src.charAt(p) == (':' as char)) {
+                    sb.append('"').append(tok).append('"')
+                    i = j
+                    continue
+                }
+            }
+            sb.append(c)
+            i++
+        }
+        String jsonStr = sb.toString()
+        def parsed = new groovy.json.JsonSlurper().parseText(jsonStr)
+        if (!(parsed instanceof Map) || !parsed.containsKey('en') || !parsed.containsKey('vi')) {
+            throw new GradleException("Generated i18n.json validation failed")
+        }
+        outFile.parentFile.mkdirs()
+        outFile.setText(jsonStr, 'UTF-8')
+    }
 }
-tasks.matching { (it.name.startsWith('merge') && (it.name.endsWith('Assets') || it.name.endsWith('JavaResource'))) || (it.name.startsWith('process') && it.name.endsWith('JavaRes')) }.configureEach {
-    dependsOn 'stageModuleAssets'
+
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn 'stageModuleAssets', 'checkNativeLibs', 'generateNativeI18n'
+}
+tasks.matching { (it.name.startsWith('merge') && (it.name.endsWith('Assets') || it.name.endsWith('JavaResource'))) || (it.name.startsWith('process') && it.name.endsWith('JavaRes')) || (it.name.startsWith('generate') && it.name.endsWith('Assets')) }.configureEach {
+    dependsOn 'stageModuleAssets', 'generateNativeI18n'
 }

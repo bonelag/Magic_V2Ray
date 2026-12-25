@@ -602,6 +602,7 @@ public class MagicVpnService extends VpnService {
         }
         standby = false;
         TrafficMeter.stop();
+        TrafficHistoryStore.resetWatermark(this);
         stopForeground(true);
         stopNetWatch();
     }

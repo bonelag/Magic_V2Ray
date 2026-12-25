@@ -1,5 +1,5 @@
-// "App settings" tab: theme (system / light / dark) and primary colour (system / default / custom).
-// The palette engine lives in theme.js; this file only wires the controls and the colour picker.
+// "App settings" tab: theme (system / light / dark), 18 curated theme presets, and custom HSV/Hex colour picker.
+// The palette engine lives in theme.js; this file wires the appearance controls, presets grid, wallpaper, and native app options.
 (function () {
     'use strict';
     var T = window.MVTheme;
@@ -11,10 +11,30 @@
     function init() {
     if (!$('app-theme')) return;
 
-    var SWATCHES = ['#006E1C', '#00796B', '#0061A4', '#3F51B5', '#6750A4', '#9C27B0',
-                    '#C2185B', '#BA1A1A', '#E65100', '#F9A825', '#795548', '#607D8B'];
+    // 18 curated modern theme colours (Azure Blue default first, matching the Figma design)
+    var THEME_PRESETS = [
+        { hex: '#1677FF', name: 'Azure Blue' },
+        { hex: '#0EA5E9', name: 'Sky Cyan' },
+        { hex: '#2563EB', name: 'Cobalt' },
+        { hex: '#4F46E5', name: 'Royal Indigo' },
+        { hex: '#7C3AED', name: 'Electric Violet' },
+        { hex: '#9333EA', name: 'Amethyst' },
+        { hex: '#C026D3', name: 'Fuchsia' },
+        { hex: '#DB2777', name: 'Orchid Pink' },
+        { hex: '#E11D48', name: 'Rose Crimson' },
+        { hex: '#EF4444', name: 'Coral Red' },
+        { hex: '#EA580C', name: 'Sunset Orange' },
+        { hex: '#D97706', name: 'Amber Gold' },
+        { hex: '#0D9488', name: 'Ocean Teal' },
+        { hex: '#06B6D4', name: 'Aqua Mint' },
+        { hex: '#10B981', name: 'Emerald' },
+        { hex: '#059669', name: 'Forest Jade' },
+        { hex: '#475569', name: 'Slate Steel' },
+        { hex: '#B45309', name: 'Copper Bronze' }
+    ];
+    var SWATCHES = THEME_PRESETS.map(function (item) { return item.hex; });
     var themeSel = $('app-theme'), colorSel = $('app-color');
-    var hsv = { h: 140, s: 100, v: 43 };
+    var hsv = { h: 215, s: 91, v: 100 };
 
     // ---- HSV <-> hex
     function hsvToHex(h, s, v) {
@@ -34,12 +54,47 @@
         return { h: h, s: max ? d / max * 100 : 0, v: max * 100 };
     }
 
+    // ---- Quick Light/Dark toggle on the Home header
+    function syncQuickThemeBtn(isDark) {
+        var btn = $('btn-quick-theme');
+        if (!btn) return;
+        var sun = btn.querySelector('.icon-sun');
+        var moon = btn.querySelector('.icon-moon');
+        if (sun) sun.style.display = isDark ? '' : 'none';
+        if (moon) moon.style.display = isDark ? 'none' : '';
+    }
+    window.mvSyncQuickThemeBtn = syncQuickThemeBtn;
+
+    var quickBtn = $('btn-quick-theme');
+    if (quickBtn) {
+        quickBtn.addEventListener('click', function () {
+            var curDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            var next = curDark ? 'light' : 'dark';
+            T.set({ theme: next });
+            syncControls();
+        });
+        syncQuickThemeBtn(document.documentElement.getAttribute('data-theme') === 'dark');
+    }
+
     // ---- main controls
+    function activePresetHex(p) {
+        if (p.color === 'default') return T.defaultSeed;
+        if (p.color === 'custom') return p.seed;
+        return '';
+    }
+    function syncPresetsGrid() {
+        var p = T.get();
+        var active = activePresetHex(p);
+        document.querySelectorAll('#app-color-presets .theme-preset-chip').forEach(function (btn) {
+            btn.classList.toggle('selected', active === btn.dataset.color);
+        });
+    }
     function syncColorRow() {
         var p = T.get(), custom = p.color === 'custom';
         $('app-color-current').hidden = !custom;
         $('app-color-dot').style.background = p.seed;
         $('app-color-hex').textContent = p.seed;
+        syncPresetsGrid();
     }
     function syncControls() {
         var p = T.get();
@@ -49,7 +104,36 @@
         colorSel.querySelector('option[value="system"]').disabled = !sysOk;
         colorSel.value = p.color === 'system' && !sysOk ? 'default' : p.color;
         syncColorRow();
+        syncQuickThemeBtn(document.documentElement.getAttribute('data-theme') === 'dark');
     }
+
+    // ---- 18 theme preset swatches directly inside Appearance settings
+    var presetWrap = $('app-color-presets');
+    if (presetWrap) {
+        THEME_PRESETS.forEach(function (preset) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'theme-preset-chip';
+            btn.dataset.color = preset.hex;
+            btn.title = preset.name + ' (' + preset.hex + ')';
+            btn.setAttribute('aria-label', preset.name + ' ' + preset.hex);
+            btn.style.setProperty('--preset-color', preset.hex);
+            var dot = document.createElement('span');
+            dot.className = 'theme-preset-dot';
+            dot.style.background = preset.hex;
+            btn.appendChild(dot);
+            btn.addEventListener('click', function () {
+                if (preset.hex === T.defaultSeed) {
+                    T.set({ color: 'default', seed: T.defaultSeed });
+                } else {
+                    T.set({ color: 'custom', seed: preset.hex });
+                }
+                syncControls();
+            });
+            presetWrap.appendChild(btn);
+        });
+    }
+
     // ---- display size (DPI): applied natively (density override), so the screen is re-created after saving
     var dpiSel = $('app-dpi');
     if (dpiSel && window.ksu && typeof window.ksu.applyUiScale === 'function') {
@@ -64,7 +148,7 @@
             try { window.ksu.applyUiScale(); } catch (e) { /* host without applyUiScale */ }
         });
     }
-    themeSel.addEventListener('change', function () { T.set({ theme: themeSel.value }); });
+    themeSel.addEventListener('change', function () { T.set({ theme: themeSel.value }); syncQuickThemeBtn(document.documentElement.getAttribute('data-theme') === 'dark'); });
     colorSel.addEventListener('change', function () {
         if (colorSel.value === 'custom') openPicker();
         else { T.set({ color: colorSel.value }); syncColorRow(); }
@@ -84,7 +168,7 @@
     function openPicker() {
         hsv = hexToHsv(T.get().seed);
         paintPicker();
-        $('color-picker-modal').style.display = 'block';
+        $('color-picker-modal').style.display = 'flex';
     }
     function closePicker() {
         $('color-picker-modal').style.display = 'none';

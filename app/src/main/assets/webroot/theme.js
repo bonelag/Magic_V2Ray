@@ -8,7 +8,7 @@
     'use strict';
 
     var DEFAULT_SEED = '#1677FF';                 // Fresh Azure Blue baseline
-    var DEFAULTS = { theme: 'system', color: 'default', seed: DEFAULT_SEED, bg: false, bgTheme: false, bgSeed: '', bgDim: 35, dpi: 100 };
+    var DEFAULTS = { theme: 'system', color: 'default', seed: DEFAULT_SEED, testLog: false, bg: false, bgTheme: false, bgSeed: '', bgDim: 35, dpi: 100 };
     var BG_KEY = 'mv_bg_image';                   // wallpaper data URL (downscaled JPEG), per-device
     var MIN_SDK_SYSTEM_COLOR = 33;                // only "Follow system" (dynamic colour) needs Android 13+; Default and a custom colour work everywhere
 
@@ -231,6 +231,7 @@
             theme: ['system', 'light', 'dark'].indexOf(o.theme) >= 0 ? o.theme : DEFAULTS.theme,
             color: ['system', 'default', 'custom'].indexOf(o.color) >= 0 ? o.color : DEFAULTS.color,
             seed: seed,
+            testLog: o.testLog === true,
             bg: o.bg === true,
             bgTheme: o.bgTheme === true,
             bgSeed: /^#[0-9a-fA-F]{6}$/.test(o.bgSeed || '') ? o.bgSeed.toUpperCase() : '',

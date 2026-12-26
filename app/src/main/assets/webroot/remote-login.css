@@ -8,6 +8,8 @@ h1 { margin:0 0 4px; font-size:1.38rem; font-weight:700; letter-spacing:-.2px; }
 label { display:block; margin:12px 0 5px; font-size:.82rem; font-weight:600; color:var(--mut); }
 input { width:100%; padding:11px 13px; font:inherit; color:var(--fg); background:transparent; border:1px solid var(--bd); border-radius:12px; transition:border-color .18s, box-shadow .18s; }
 input:focus { outline:none; border-color:var(--pri); box-shadow:0 0 0 3px color-mix(in srgb, var(--pri) 20%, transparent); }
+.remember { display:flex; align-items:center; gap:8px; }
+.remember input { width:auto; margin:0; }
 button { width:100%; margin-top:20px; padding:12px; font:inherit; font-weight:600; color:var(--on); background:var(--pri); border:0; border-radius:12px; cursor:pointer; transition:opacity .15s, transform .12s; }
 button:active { transform:scale(0.98); }
 button:disabled { opacity:.55; cursor:default; }

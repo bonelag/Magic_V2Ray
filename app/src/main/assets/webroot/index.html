@@ -878,6 +878,14 @@
                     </div>
                 </div>
 
+                <div class="settings-group-box">
+                    <h4 data-i18n="grp_node_test">Server test</h4>
+                    <div class="setting-item-row toggle-row">
+                        <label for="app-test-log"><span data-i18n="lbl_test_log">Show a popup after testing servers</span><small data-i18n="desc_test_log">Opens the detailed log when a TCPing, Check HTTP or Check IP run on a category finishes.</small></label>
+                        <input type="checkbox" id="app-test-log">
+                    </div>
+                </div>
+
                 <!-- Only shown inside the APK (window.ksu.remoteWebApply); see remotewebui.js -->
                 <div class="settings-group-box" id="remote-web-box" style="display:none;">
                     <h4 data-i18n="grp_remote_web">Expose WebUI</h4>
@@ -1385,6 +1393,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Category / node [⋮] menus, centred on screen so it never ends up below the fold -->
+    <div id="action-menu-overlay" class="modal-overlay action-menu-overlay" style="display: none;"></div>
 
     <!-- Confirm Modal (KSU webui does not support window.confirm()) -->
     <div id="confirm-modal-overlay" class="modal-overlay confirm-overlay" style="display: none;">

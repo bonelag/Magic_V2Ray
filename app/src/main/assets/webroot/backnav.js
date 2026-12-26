@@ -28,6 +28,7 @@
         'policy-group-modal': 'closePolicyGroupModal',
         'sio-modal': 'closeSettingsIoModal',
         'geo-download-modal': 'geoCloseDownload',
+        'action-menu-overlay': 'closeActionMenu',
         'dash-more-menu': 'closeDashMenu'
     };
     var CLOSE_BTN = {

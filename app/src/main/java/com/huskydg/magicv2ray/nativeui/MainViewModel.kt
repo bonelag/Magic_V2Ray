@@ -162,6 +162,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var prevTrafficRx = -1L
     private var prevTrafficTs = 0L
     private var prevTrafficSource = ""
+    private var lastPolledDevices = false
+    private var uiForeground = true
     private var trafficHistDown = ArrayDeque<Double>(120)
     private var trafficHistUp = ArrayDeque<Double>(120)
     private var prevDevMap = HashMap<String, Pair<Long, Long>>()
@@ -430,10 +432,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return false
     }
 
+    fun setUiForeground(foreground: Boolean) {
+        if (uiForeground == foreground) return
+        uiForeground = foreground
+        syncMonitorJobs()
+    }
+
     private fun syncMonitorJobs() {
         val s = _state.value
-        val activeMon = s.stage == AppStage.Ready && s.subpage == Subpage.None && s.currentTab == NavTab.Monitor
-        if (activeMon && s.monitorSegment == 0) startTrafficPolling() else stopTrafficPolling()
+        val readyScreen = uiForeground && s.stage == AppStage.Ready && s.subpage == Subpage.None
+        val needTraffic = readyScreen && (
+            (s.currentTab == NavTab.Monitor && s.monitorSegment == 0) ||
+                (s.currentTab == NavTab.Home && s.engineStatus == EngineStatus.Running)
+            )
+        if (needTraffic) startTrafficPolling() else stopTrafficPolling(clearRates = s.engineStatus != EngineStatus.Running)
+        val activeMon = readyScreen && s.currentTab == NavTab.Monitor
         if (activeMon && s.monitorSegment == 1) {
             if (!s.latencyEnabled) toggleLatencyMonitor(true) else syncLatencyMonitor()
         } else {
@@ -489,6 +502,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val label = activeNodeSummary().second
             val st = repo.queryEngineStatus(label)
             _state.update { it.copy(engineStatus = st) }
+            syncMonitorJobs()
         }
     }
 
@@ -533,6 +547,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         repeat(10) {
             val st = repo.queryEngineStatus(label)
             _state.update { it.copy(engineStatus = st) }
+            syncMonitorJobs()
             val matched = (target == "running" && st == EngineStatus.Running) || (target == "stopped" && st != EngineStatus.Running)
             if (matched) return
             if (st == EngineStatus.Crashed) {
@@ -1402,21 +1417,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    private fun isDevicesPollingActive(): Boolean {
+        val s = _state.value
+        return !repo.isNonRoot() && s.currentTab == NavTab.Monitor && s.monitorSegment == 0 && s.trafficDevicesMode
+    }
+
     private fun startTrafficPolling() {
         if (trafficJob?.isActive == true) return
         _state.update { it.copy(trafficHistory = readTrafficHistory(it.trafficHistory.period)) }
         trafficJob = viewModelScope.launch {
             while (isActive) {
                 pollTrafficSuspend()
-                val cadenceMs = if (!repo.isNonRoot() && _state.value.trafficDevicesMode) 2000L else 1000L
+                val cadenceMs = if (isDevicesPollingActive()) 2000L else 1000L
                 delay(cadenceMs)
             }
         }
     }
 
-    private fun stopTrafficPolling() {
+    private fun stopTrafficPolling(clearRates: Boolean = false) {
         trafficJob?.cancel()
         trafficJob = null
+        if (clearRates) {
+            prevTrafficTs = 0L
+            prevTrafficTx = -1L
+            prevTrafficRx = -1L
+            prevTrafficSource = ""
+            _state.update {
+                it.copy(
+                    traffic = it.traffic.copy(
+                        upRate = 0.0,
+                        downRate = 0.0,
+                        live = false
+                    )
+                )
+            }
+        }
     }
 
     fun pollTrafficOnce() {
@@ -1426,6 +1461,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun pollTrafficSuspend() = trafficMutex.withLock {
         val now = System.currentTimeMillis()
         val s = _state.value.strings
+        val pollDevices = isDevicesPollingActive()
+        if (pollDevices != lastPolledDevices) {
+            lastPolledDevices = pollDevices
+            prevTrafficTs = 0L
+            prevTrafficTx = -1L
+            prevTrafficRx = -1L
+            prevTrafficSource = ""
+            prevDevTs = 0L
+        }
         if (repo.isNonRoot()) {
             val raw = repo.pollTrafficNonRootJson()
             val o = runCatching { JSONObject(raw) }.getOrNull() ?: return@withLock
@@ -1472,7 +1516,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     )
                 }
-            } else if (!_state.value.trafficDevicesMode) {
+            } else if (!pollDevices) {
                 val rootEngine = _state.value.settingsObj.optString("rootEngine", "tun")
                 val sample = repo.pollTrafficTunnelRoot(rootEngine)
                 if (sample.source != prevTrafficSource) {
@@ -2981,6 +3025,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     ExternalAppLog.add(app, req.caller, ExternalAppLog.K_CONNECTED, displayName)
                 }
                 refreshExternalSessionState()
+                syncMonitorJobs()
                 notifyExt(s.t("ext_connected", "name" to displayName), false)
                 if (silent && rawReq.optBoolean("cold", false)) {
                     (activity ?: MainActivity.current)?.moveTaskToBack(true)

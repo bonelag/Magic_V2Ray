@@ -629,7 +629,7 @@ private fun HeroPowerCard(
                 color = if (isRunning) (if (ext.isDark) ext.primaryBright else cs.primary) else cs.onSurfaceVariant,
                 fontWeight = FontWeight.Medium
             )
-            if (isRunning && (traffic.downTotal > 0L || traffic.upTotal > 0L)) {
+            if (isRunning && (traffic.live || traffic.downTotal > 0L || traffic.upTotal > 0L)) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "↓ ${formatRate(traffic.downRate)}  ·  ↑ ${formatRate(traffic.upRate)}",

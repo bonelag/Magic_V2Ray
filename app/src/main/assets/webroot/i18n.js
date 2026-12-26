@@ -3786,7 +3786,7 @@ const i18n = {
         menu_check_ip: "Check IP",
         menu_tcping: "TCPing",
         toast_tcping: "Đang đo TCPing cho ",
-        menu_copy_payload: "Sao chép URI payload",
+        menu_copy_payload: "Sao chép cấu hình",
         menu_copy_full_config: "Sao chép cấu hình đầy đủ",
         toast_fetch_sub: "Đang lấy cấu hình cho ",
 

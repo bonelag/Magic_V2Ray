@@ -397,6 +397,7 @@ class MainActivity : ComponentActivity() {
         ApkInstaller.resumeAfterPermission(this)
         ExternalSession.clearPendingNotification(this)
         UpdateChecker.clearNotification(this)
+        vm?.setUiForeground(true)
         vm?.consumePendingWork()
         vm?.refreshExternalSessionState()
         vm?.refreshEngineStatus()
@@ -404,6 +405,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         resumed = false
+        vm?.setUiForeground(false)
         super.onPause()
     }
 

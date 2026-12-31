@@ -1086,6 +1086,10 @@ const i18n = {
         monitor_seg_traffic: "Traffic",
         monitor_seg_latency: "Latency & IP",
         monitor_seg_log: "Logs",
+        edit_unsaved_msg: "Save changes to this server before leaving?",
+        edit_unsaved_save: "Save",
+        edit_unsaved_discard: "Discard",
+        edit_unsaved_keep: "Keep editing",
     },
     zh: {
         tab_dashboard: "仪表盘",
@@ -2174,6 +2178,10 @@ const i18n = {
         monitor_seg_traffic: "流量",
         monitor_seg_latency: "延迟与 IP",
         monitor_seg_log: "日志",
+        edit_unsaved_msg: "退出前保存对此服务器的更改？",
+        edit_unsaved_save: "保存",
+        edit_unsaved_discard: "不保存",
+        edit_unsaved_keep: "继续编辑",
     },
     "zh-tw": {
         tab_dashboard: "儀表板",
@@ -3262,6 +3270,10 @@ const i18n = {
         monitor_seg_traffic: "流量",
         monitor_seg_latency: "延遲與 IP",
         monitor_seg_log: "日誌",
+        edit_unsaved_msg: "退出前儲存對此伺服器的變更？",
+        edit_unsaved_save: "儲存",
+        edit_unsaved_discard: "不儲存",
+        edit_unsaved_keep: "繼續編輯",
     },
     vi: {
         tab_dashboard: "Bảng điều khiển",
@@ -4350,6 +4362,10 @@ const i18n = {
         monitor_seg_traffic: "Lưu lượng",
         monitor_seg_latency: "Độ trễ & IP",
         monitor_seg_log: "Nhật ký",
+        edit_unsaved_msg: "Lưu thay đổi của máy chủ này trước khi thoát?",
+        edit_unsaved_save: "Lưu",
+        edit_unsaved_discard: "Không lưu",
+        edit_unsaved_keep: "Tiếp tục sửa",
     },
     ru: {
         tab_dashboard: "Панель управления",
@@ -5400,6 +5416,10 @@ const i18n = {
         monitor_seg_traffic: "Трафик",
         monitor_seg_latency: "Задержка и IP",
         monitor_seg_log: "Журнал",
+        edit_unsaved_msg: "Сохранить изменения сервера перед выходом?",
+        edit_unsaved_save: "Сохранить",
+        edit_unsaved_discard: "Не сохранять",
+        edit_unsaved_keep: "Продолжить редактирование",
     } 
 };
 
@@ -6450,4 +6470,8 @@ i18n.fa = Object.assign({}, i18n.en, {
     monitor_seg_traffic: "ترافیک",
     monitor_seg_latency: "تأخیر و IP",
     monitor_seg_log: "گزارش",
+    edit_unsaved_msg: "پیش از خروج، تغییرات این سرور ذخیره شود؟",
+    edit_unsaved_save: "ذخیره",
+    edit_unsaved_discard: "ذخیره نکن",
+    edit_unsaved_keep: "ادامه ویرایش"
 });

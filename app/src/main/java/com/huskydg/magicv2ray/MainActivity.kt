@@ -89,6 +89,16 @@ class MainActivity : ComponentActivity() {
         }
 
         @JvmStatic
+        fun askDownloadsPermission(): Boolean {
+            val a = current ?: return false
+            if (Build.VERSION.SDK_INT >= 30) return false
+            val p = android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+            if (a.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) return false
+            a.runOnUiThread { a.requestPermissions(arrayOf(p), 38) }
+            return true
+        }
+
+        @JvmStatic
         fun apkEvent(json: String) {
             val a = current ?: return
             a.runOnUiThread { a.vm?.onApkEvent(json) }
@@ -139,6 +149,7 @@ class MainActivity : ComponentActivity() {
         UpdateChecker.maybeAutoCheck(this)
         SubUpdateJobService.syncJob(this)
         ApkInstaller.cleanupAsync(this)
+        HttpBridge.useCurl(this)
         RemoteWebService.ensure(this)
         current = this
 
